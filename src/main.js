@@ -98,11 +98,9 @@ async function startJourney() {
   go.addEventListener('pointerenter', (event) => {
     if (event.pointerType !== 'mouse') return;
     hoveringStart = true;
-    ambient?.muffle(true);
   });
   go.addEventListener('pointerleave', () => {
     hoveringStart = false;
-    ambient?.muffle(false);
   });
 
   addEventListener(
@@ -176,9 +174,22 @@ async function startJourney() {
     const speed = Math.abs(progress - previousProgress) / dt;
     speedS += (clamp(speed * 28, 0, 1) - speedS) * (1 - Math.exp(-dt * 3));
     disperse += ((hoveringStart ? 1 : 0) - disperse) * (1 - Math.exp(-dt * 2.2));
-    if (openId && Math.abs(target - stationById[openId].t) > EXHIBIT_CLOSE_DISTANCE) closeExhibit();
-    valley.render({ progress, openId, time: (now - started) / 1000, dt, speed, speedS, disperse, mouse });
-    ui.update(progress, openId, valley.camera);
+    if (openId) {
+      const station = stationById[openId];
+      if (Math.abs(target - station.t) > (station.reach ?? EXHIBIT_CLOSE_DISTANCE)) closeExhibit();
+    }
+    const submerged = valley.render({
+      progress,
+      openId,
+      time: (now - started) / 1000,
+      dt,
+      speed,
+      speedS,
+      disperse,
+      mouse,
+    });
+    ambient?.muffle(hoveringStart ? 1 : submerged);
+    ui.update(progress, openId, valley.camera, submerged);
     if (!loader.hidden && (valley.assetsReady || now - started > ASSET_WAIT_MS)) {
       loader.hidden = true;
       ui.show();

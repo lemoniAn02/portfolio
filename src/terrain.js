@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { clamp, fbm, hash2, lerp, ss, vnoise } from './math.js';
+import { SEA_LEVEL, landingProfile, oceanProfile } from './dive.js';
 
 const C = (hex) => new THREE.Color(hex);
 const mixC = (a, b, t, out) => out.copy(a).lerp(b, t);
@@ -72,6 +73,11 @@ function terrainH(x, z, np) {
   h -= w.r * (1 - ss(0, 9, d)) * 3.0; // river channel
   const flat = 1 - ss(2, 8, d);
   h = lerp(h, fy - w.r * 3.0, flat * 0.85); // keep the walkway level
+  const seabed = SEA_LEVEL - 10.5 + (n1 - 0.5) * 3.4 + (n2 - 0.5) * 1.5;
+  h = lerp(h, seabed, oceanProfile(p) * (1 - ss(38, 76, d)));
+  const shore = landingProfile(p) * (1 - ss(6, 24, d));
+  const landingHeight = lerp(SEA_LEVEL - 2.1, fy - 0.25, ss(0.825, 0.867, p));
+  h = lerp(h, landingHeight, shore);
   return h;
 }
 const TC = {
@@ -88,6 +94,8 @@ const TC = {
   snowA: C(0x8fa3c4),
   snowB: C(0xb9c7dc),
   snowPath: C(0x7f93b4),
+  poolA: C(0x18303b),
+  poolB: C(0x355b64),
 };
 const _c1 = new THREE.Color(),
   _c2 = new THREE.Color(),
@@ -127,6 +135,11 @@ function terrainColor(x, z, h, np, out) {
     out.r += _c1.r * w.n;
     out.g += _c1.g * w.n;
     out.b += _c1.b * w.n;
+  }
+  const ocean = ss(0.03, 0.55, oceanProfile(p)) * (1 - ss(59, 76, d));
+  if (ocean > 0 && h < SEA_LEVEL + 0.4) {
+    const wet = 1 - ss(SEA_LEVEL - 0.2, SEA_LEVEL + 0.4, h);
+    out.lerp(mixC(TC.poolA, TC.poolB, n, _c1), ocean * wet);
   }
   const shade = 0.9 + 0.2 * n3;
   out.multiplyScalar(shade);

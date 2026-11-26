@@ -1,6 +1,6 @@
 # 양유정 포트폴리오
 
-밤의 로우폴리 계곡을 따라 걸으며 소개 · 수상 · 기술 · 프로젝트(ROADY, 왕의 행차, 노디세이) · 연락처 전시를 만나는 탐험형 포트폴리오입니다.
+밤의 로우폴리 계곡을 따라 소개 · 수상 · 기술 · 프로젝트(ROADY, 왕의 행차, Immersed, 노디세이) · 연락처 전시를 만나는 탐험형 포트폴리오입니다. 사막을 지나면 달빛 바다에서 고래를 만나고, 뗏목을 타고 건너면 노디세이 설원이 이어집니다.
 HTML과 CSS, JavaScript 모듈로 구성되며 별도 빌드 없이 실행합니다. 프로젝트 구간의 소품은 각 게임에서 실제로 쓴 에셋을 Unity에서 GLB로 내보낸 것입니다.
 
 ## 구조
@@ -11,6 +11,7 @@ HTML과 CSS, JavaScript 모듈로 구성되며 별도 빌드 없이 실행합니
 | `src/stations.js` | 정거장 순서, 진행 위치, 트레일과 핫스팟 라벨 |
 | `src/main.js`, `src/exhibits.js` | 주행 입력, 전시 패널, 트레일과 갤러리 |
 | `src/valley.js`, `src/terrain.js` | three.js 씬, 지형, 소품, 카메라와 후처리 |
+| `src/dive.js`, `src/immersed.js`, `src/whale.js` | Immersed 바다, 카메라 경로, 뗏목 주행과 고래 |
 | `src/models.js` | GLB 로딩, 캐싱과 배치 |
 | `src/portfolio.css` | 전시 UI, 반응형 레이아웃과 기본 페이지 스타일 |
 | `img/` | 전시 갤러리 사진과 로고 (1280px JPEG / PNG) |
@@ -31,7 +32,7 @@ python -m http.server 8765
 
 ## 내용 수정
 
-- **정거장 추가**: `src/stations.js`에 `{ id, t, label, landmark }`를 추가합니다. `index.html`에는 같은 ID의 `.panel[data-station]`을 추가하고, `src/valley.js`에서 `hot(id, x, y, z)`로 소품 위치를 연결합니다. 트레일과 핫스팟 버튼은 자동으로 생성됩니다.
+- **정거장 추가**: `src/stations.js`에 `{ id, t, label, landmark }`를 추가합니다. `index.html`에는 같은 ID의 `.panel[data-station]`을 추가하고, `src/valley.js`에서 `hot(id, x, y, z)`로 소품 위치를 연결합니다. 트레일과 핫스팟 버튼은 자동으로 생성됩니다. 이웃 정거장이 가까우면 `reach`로 반응 범위를 조정합니다.
 - **채울 자리**: `<!-- TODO -->` 주석이 있는 곳 — 수상명, 이메일 · GitHub · 이력서, 프로젝트 링크.
 - **사진**: `img/` 에 넣고 패널의 `.gallery img` 의 `src` 를 바꿉니다. 갤러리는 16:9 로 잘려 보입니다.
 - **모델 교체**: `tools/README.md` 참고. 내보낸 GLB 는 `models/` 에 두고 `placeModel()` / `scatterModel()` 로 배치합니다.

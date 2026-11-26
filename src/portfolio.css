@@ -96,6 +96,14 @@ h1{font:400 calc(158*var(--u))/.92 var(--font-display);letter-spacing:-.012em;wh
 .gallery button{min-width:0;border-radius:calc(8*var(--u));cursor:zoom-in}
 .gallery img{display:block;width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:inherit;background:#0a0b16;transition:transform .25s}
 .gallery button:hover img{transform:scale(1.03)}
+.panel.immersed-panel{width:calc(570*var(--u));background:rgba(7,23,30,.79);border-color:rgba(166,217,210,.28)}
+.immersed-panel .eyebrow,.immersed-panel .sub{color:#aad4ce}
+.immersed-panel h2{font-family:Georgia,serif;font-size:max(32px,calc(45*var(--u)));line-height:1.05}
+.immersed-gallery{grid-template-columns:1.55fr 1fr}
+.immersed-gallery img{height:clamp(80px,calc(135*var(--u)),155px);aspect-ratio:auto}
+.immersed-gallery button:nth-child(2) img{object-position:center bottom}
+.immersed-panel .links a{background:#c9e5de;color:#0c252a;border-color:transparent;font-weight:600}
+.immersed-panel .links a:hover{background:#edf6f3}
 .awards{list-style:none;margin-top:calc(16*var(--u));display:grid;gap:calc(8*var(--u))}
 .awards li{display:grid;grid-template-columns:auto 1fr;gap:calc(2*var(--u)) calc(14*var(--u));align-items:baseline;padding:calc(10*var(--u)) calc(12*var(--u));border:1px solid var(--line);border-radius:calc(10*var(--u));font-size:calc(13.5*var(--u))}
 .awards li.placeholder{border-style:dashed;opacity:.75}
@@ -180,7 +188,9 @@ nav{font-size:max(13.5px,calc(14*var(--u)))}
   .hero{left:20px;right:20px;top:42%}
   h1{font-size:clamp(64px,19vw,96px);white-space:normal}
   .cap{font-size:17px;margin-top:28px}
-  .panel,.panel.r,.panel.wide{left:max(16px,env(safe-area-inset-left,0px));right:max(42px,calc(40px + env(safe-area-inset-right,0px)));top:auto;bottom:calc(86px + env(safe-area-inset-bottom,0px));width:auto;transform:translateY(var(--dy,0px));max-height:54vh;padding:20px 20px 22px;border-radius:16px}
+  .panel,.panel.r,.panel.wide,.panel.immersed-panel{left:max(16px,env(safe-area-inset-left,0px));right:max(42px,calc(40px + env(safe-area-inset-right,0px)));top:auto;bottom:calc(86px + env(safe-area-inset-bottom,0px));width:auto;transform:translateY(var(--dy,0px));max-height:54vh;padding:20px 20px 22px;border-radius:16px}
+  .immersed-panel h2{font-size:34px}
+  .immersed-gallery img{height:84px}
   .cols{grid-template-columns:1fr}
   .panel h2{font-size:22px}
   .trail{left:auto;right:max(3px,env(safe-area-inset-right,0px));bottom:auto;top:50%;transform:translateY(-50%);flex-direction:column;align-items:flex-end;gap:0}

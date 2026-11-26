@@ -28,7 +28,10 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
   const hotspotList = document.getElementById('hots');
   const lightbox = document.getElementById('lightbox');
   const navLinks = [...ui.querySelectorAll('header [data-go]')];
-  const panels = stations
+  const availableStations = stations.filter(
+    (station) => !station.landmark || document.getElementById(station.id),
+  );
+  const panels = availableStations
     .filter((station) => station.landmark)
     .map((station) => {
       const element = document.getElementById(station.id);
@@ -41,22 +44,24 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
       element.prepend(close);
       return { station, element, close, opacity: -1, visible: false };
     });
-  const trailButtons = stations.map((station) => {
+  const trailButtons = availableStations.map((station) => {
     const button = createLabelButton(station.label);
     button.setAttribute('aria-label', station.label);
     button.dataset.go = station.id;
     trail.append(button);
     return { station, button };
   });
-  const hotspots = anchors.map((anchor) => {
-    const station = stationById[anchor.id];
-    const button = createLabelButton(station.landmark + ' · ' + station.label);
-    button.className = 'hot';
-    button.dataset.go = station.id;
-    button.inert = true;
-    hotspotList.append(button);
-    return { anchor, station, button };
-  });
+  const hotspots = anchors
+    .filter((anchor) => document.getElementById(anchor.id))
+    .map((anchor) => {
+      const station = stationById[anchor.id];
+      const button = createLabelButton(station.landmark + ' · ' + station.label);
+      button.className = 'hot';
+      button.dataset.go = station.id;
+      button.inert = true;
+      hotspotList.append(button);
+      return { anchor, station, button };
+    });
 
   let keyboardDestination,
     opener,
@@ -80,7 +85,7 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
     if (!event.target.closest('.panel, .hot, header, .trail, .corner')) closeExhibit();
   });
 
-  function update(progress, openId, camera) {
+  function update(progress, openId, camera, submerged) {
     const nextHeroOpacity = 1 - ss(0.012, 0.06, progress);
     if (nextHeroOpacity !== heroOpacity) {
       heroOpacity = nextHeroOpacity;
@@ -90,7 +95,9 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
     if (!openId) keyboardDestination = null;
     for (const panel of panels) {
       const distance = Math.abs(progress - panel.station.t);
-      const opacity = openId === panel.station.id ? 1 - ss(0.06, 0.1, distance) : 0;
+      const reach = panel.station.reach ?? 0.1;
+      const medium = panel.station.id === 'immersed' ? submerged : 1 - submerged;
+      const opacity = openId === panel.station.id ? (1 - ss(reach * 0.6, reach, distance)) * medium : 0;
       if (opacity !== panel.opacity) {
         panel.opacity = opacity;
         panel.element.style.opacity = opacity;
@@ -114,7 +121,11 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
 
     for (const { anchor, station, button } of hotspots) {
       const distance = Math.abs(progress - station.t);
-      let opacity = ready && openId !== station.id ? 1 - ss(0.05, 0.09, distance) : 0;
+      const reach = station.reach ?? 0.09;
+      let opacity =
+        ready && openId !== station.id
+          ? (1 - ss(reach * 0.55, reach, distance)) * (anchor.visibility ?? 1)
+          : 0;
       if (opacity > 0) {
         projected.copy(anchor.pos).project(camera);
         const { x, y, z } = projected;

@@ -5,6 +5,15 @@ import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import {
+  SEA_LEVEL,
+  diveProfile,
+  landingProfile,
+  oceanProfile,
+  IMMERSION_DEPTH,
+  RAFT_EYE_HEIGHT,
+} from './dive.js';
+import { createImmersedSea, createSeaLife } from './immersed.js';
 import { createModelLoader } from './models.js';
 import { clamp, rnd, rr, ss, vnoise } from './math.js';
 import { stationById } from './stations.js';
@@ -12,7 +21,7 @@ import { biome, createTerrain, floorY, nearestPath, pathXZ } from './terrain.js'
 
 const ST = (id) => stationById[id].t;
 const CAM_H = 2.6;
-const WATER_Y = -0.7;
+const RIVER_LEVEL = -0.7;
 const AH = 0.016; // Keep exhibits ahead of their stops in the camera's view.
 const C = (hex) => new THREE.Color(hex);
 const MOBILE_PIXEL_LIMIT = 2_400_000;
@@ -63,7 +72,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
   const water = (() => {
     const g = new THREE.PlaneGeometry(300, 380, 52, 66);
     g.rotateX(-Math.PI / 2);
-    g.translate(0, WATER_Y, -90);
+    g.translate(0, RIVER_LEVEL, -90);
     const m = new THREE.Mesh(
       g,
       new THREE.MeshStandardMaterial({
@@ -79,6 +88,10 @@ export function createValley(container, { isMobile, reduceMotion }) {
     return m;
   })();
   const waterBase = water.geometry.attributes.position.array.slice();
+  const seaCenter = pathXZ.getPointAt(ST('immersed') + 0.008);
+  const immersedWater = createImmersedSea(seaCenter, { isMobile, reduceMotion });
+  const seaLife = createSeaLife(pathXZ, loadModel, { isMobile, reduceMotion });
+  scene.add(immersedWater.group, seaLife.group);
 
   /* camera curve (rides the floor) */
   const camCurve = new THREE.CatmullRomCurve3(
@@ -104,13 +117,16 @@ export function createValley(container, { isMobile, reduceMotion }) {
         cMid: { value: C(0x2a2e74) },
         cHor: { value: C(0x6b5a8e) },
         cGlow: { value: C(0xb98a86) },
+        uDepth: { value: 0 },
+        uWaterFog: { value: immersedWater.fog },
       },
       vertexShader: `varying vec3 vW; void main(){ vW=(modelMatrix*vec4(position,1.)).xyz-cameraPosition; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-      fragmentShader: `uniform vec3 cTop,cMid,cHor,cGlow; varying vec3 vW; void main(){ vec3 d=normalize(vW); float h=d.y;
+      fragmentShader: `uniform vec3 cTop,cMid,cHor,cGlow,uWaterFog; uniform float uDepth; varying vec3 vW; void main(){ vec3 d=normalize(vW); float h=d.y;
       vec3 c=mix(cHor,cMid,smoothstep(-.02,.28,h)); c=mix(c,cTop,smoothstep(.22,.85,h));
       float band=exp(-pow((h-.02)*22.,2.)); c=mix(c,cGlow,band*.35);
       float moonside=pow(max(0.,dot(d,normalize(vec3(-.35,.42,-.84)))),8.)*.18; c+=moonside;
-      gl_FragColor=vec4(c,1.); }`,
+      vec3 water=uWaterFog*mix(.64,1.13,smoothstep(-.65,.4,h));
+      gl_FragColor=vec4(mix(c,water,uDepth),1.); }`,
     }),
   );
   scene.add(sky);
@@ -251,7 +267,8 @@ export function createValley(container, { isMobile, reduceMotion }) {
         z = rr(96, -796);
       const np = nearestPath(x, z);
       const o = { x, z, np, w: biome(np.t), h: sampleH(x, z) };
-      if (fn(o)) out.push(o);
+      const submerged = o.h < SEA_LEVEL + 0.2 && oceanProfile(np.t) > 0;
+      if (!submerged && fn(o)) out.push(o);
     }
     return out;
   }
@@ -397,7 +414,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
       d.rotation.y = rr(0, 6.3);
       const s = rr(0.8, 1.4);
       d.scale.set(s, s, s);
-      d.position.y = Math.max(o.h, WATER_Y - 0.3);
+      d.position.y = Math.max(o.h, RIVER_LEVEL - 0.3);
       tint(c, 0.15);
     },
   );
@@ -409,7 +426,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
       d.rotation.set(rr(0, 3), rr(0, 6.3), rr(0, 3));
       const s = rr(0.6, 1.6);
       d.scale.set(s * 1.3, s * 0.8, s);
-      d.position.y = WATER_Y - 0.35 * s;
+      d.position.y = RIVER_LEVEL - 0.35 * s;
       c.setRGB(0.42, 0.44, 0.5).multiplyScalar(rr(0.85, 1.15));
     },
   );
@@ -525,6 +542,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
     uPush: { value: reduceMotion ? 0.3 : 1 },
     uDisperse: { value: 0 },
     uFogD: { value: 0.009 },
+    uAir: { value: 1 },
   };
   function pointsMaterial(petal, drift, sizeMul) {
     return new THREE.ShaderMaterial({
@@ -551,12 +569,12 @@ export function createValley(container, { isMobile, reduceMotion }) {
         vFog=1.-exp(-dist*uFogD*1.35);
         gl_PointSize=clamp(s*uPR*(260./dist),1.5,70.);
         vColor=color; }`,
-      fragmentShader: `uniform float uPetal; varying vec3 vColor; varying float vGlow,vFog,vNear;
+      fragmentShader: `uniform float uPetal,uAir; varying vec3 vColor; varying float vGlow,vFog,vNear;
       void main(){ vec2 uv=gl_PointCoord-.5; float r=length(uv)*2.; float ang=atan(uv.y,uv.x);
         float petal=.62+.16*cos(5.*ang); float shape=smoothstep(petal,petal-.35,r);
         float halo=exp(-r*r*3.2)*.6; float core=exp(-r*r*16.)*.9;
         float a=mix(halo+core*.4, shape*.85+core, vNear*uPetal);
-        a*=(1.-vFog); if(a<.003) discard;
+        a*=(1.-vFog)*uAir; if(a<.003) discard;
         vec3 col=vColor*(1.+vGlow*1.6)+vec3(.3)*core;
         gl_FragColor=vec4(col*a,a); }`,
     });
@@ -701,7 +719,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
     placeModel('models/n-raft.glb', 0.05, 1, 3.2, {
       yaw: 0.25,
       setup: (r) => {
-        r.position.y = WATER_Y + 0.32;
+        r.position.y = RIVER_LEVEL + 0.32;
         water.userData.boat = r;
       },
     }); // the race raft from the game, drifting at the start
@@ -710,7 +728,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
       yaw: Math.PI * 0.6,
       flat: false,
       setup: (r) => {
-        r.position.y = WATER_Y - 0.12;
+        r.position.y = RIVER_LEVEL - 0.12;
       },
     });
   } // the river map's crocodile, lurking by the bank
@@ -1246,11 +1264,11 @@ export function createValley(container, { isMobile, reduceMotion }) {
       gl.position.set(q.x, q.y + 6, q.z);
       scene.add(gl);
     }
-    // desert → snow: the castle gate the king's procession is heading for, standing beside the road
-    placeModel('models/k-gate.glb', 0.765, 1, 9, { scale: 4, yaw: Math.PI / 2 });
+    // The procession's sandstone gate overlooks the sea and the landing marks the snow shore.
+    placeModel('models/k-gate.glb', 0.696, 1, 9, { scale: 4, yaw: Math.PI / 2 });
     for (const [t, side] of [
-      [0.758, 1],
-      [0.772, 1],
+      [0.691, 1],
+      [0.702, 1],
     ])
       placeModel('models/k-torch.glb', t, side, 5.4, {
         scale: 2.5,
@@ -1260,7 +1278,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
           r.add(gl);
         },
       });
-    t = 0.77;
+    t = 0.848;
     const wood = colored(new THREE.CylinderGeometry(0.16, 0.2, 5.2, 6), 0x5a4634);
     for (const side of [1, -1]) {
       const q = stationPos(t, side, 3.8);
@@ -1296,6 +1314,9 @@ export function createValley(container, { isMobile, reduceMotion }) {
   const wispLight = new THREE.PointLight(0xa6e4ff, 2.4, 12, 2);
   wisp.add(wispLight);
   scene.add(wisp);
+
+  const diveAnchor = stationPos(ST('immersed') + 0.014, 1, 0.9);
+  hot('immersed', diveAnchor.x, SEA_LEVEL - 0.85, diveAnchor.z);
 
   /* ───────────────────────── post ───────────────────────── */
   const composer = new EffectComposer(
@@ -1335,6 +1356,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
     n: [C(0x33405f), 0.0076],
   };
   const HEMI = { r: C(0x8a92d6), c: C(0x6a62b0), s: C(0xd0a888), n: C(0x9aa8e0) };
+  const waterLight = C(0x8db7bd);
   const _p = new THREE.Vector3(),
     _l = new THREE.Vector3(),
     _fog = new THREE.Color();
@@ -1352,6 +1374,17 @@ export function createValley(container, { isMobile, reduceMotion }) {
     camCurve.getPointAt(Math.min(1, ahead), _l);
     if (ahead > 1) _l.addScaledVector(exitDirection, ahead - 1);
     _l.y -= portrait ? 3.1 : 1.5;
+    const dive = diveProfile(progress);
+    const ocean = oceanProfile(progress);
+    const seaHeight = SEA_LEVEL + RAFT_EYE_HEIGHT;
+    const shore = landingProfile(progress);
+    if (shore > 0) {
+      const beachHeight = Math.max(seaHeight, sampleH(_p.x, _p.z) + CAM_H);
+      _p.y += (beachHeight - _p.y) * shore;
+    }
+    _p.y += (seaHeight - _p.y) * ocean - (RAFT_EYE_HEIGHT + IMMERSION_DEPTH) * dive;
+    const waterLook = seaHeight - (portrait ? 3.5 : 2.7);
+    _l.y += (waterLook - _l.y) * ocean - (portrait ? 1.2 : 1.55) * dive;
 
     let nearestAnchor,
       nearestDistance = Infinity;
@@ -1364,15 +1397,16 @@ export function createValley(container, { isMobile, reduceMotion }) {
     }
     const openLook = openId === nearestAnchor.id ? 0.55 : 0;
     const portraitLook = portrait ? (1 - ss(0.015, 0.07, nearestDistance)) * 0.7 : 0;
+    const lookStrength = nearestAnchor.id === 'immersed' ? dive : 1 - ocean;
     lookW += (Math.min(1, openLook + portraitLook) - lookW) * (1 - Math.exp(-dt * 2.5));
-    if (lookW > 0.001) {
+    if (lookW * lookStrength > 0.001) {
       lookAtAnchor.copy(nearestAnchor.pos);
-      lookAtAnchor.y -= 0.8;
-      _l.lerp(lookAtAnchor, lookW);
+      if (nearestAnchor.id !== 'immersed') lookAtAnchor.y -= 0.8;
+      _l.lerp(lookAtAnchor, lookW * lookStrength);
     }
 
     const motion = reduceMotion ? 0 : 1;
-    _p.y += Math.sin(time * 0.8) * 0.1 * motion;
+    _p.y += Math.sin(time * 0.8) * 0.1 * motion * (1 - dive);
     mouseS.lerp(mouse ?? mouseOrigin, 1 - Math.exp(-dt * 3));
     camera.position.copy(_p);
     camera.lookAt(_l);
@@ -1385,6 +1419,13 @@ export function createValley(container, { isMobile, reduceMotion }) {
     camera.rotateZ((-mouseS.x * 0.008 + roll) * motion);
     sky.position.copy(camera.position);
     stars.position.copy(camera.position);
+    const submerged = dive > 0 ? ss(-0.1, 1.15, SEA_LEVEL - camera.position.y) : 0;
+    sky.material.uniforms.uDepth.value = submerged;
+    stars.visible = moon.visible = moonGlow.visible = birds.visible = submerged < 0.3;
+    shoot.visible = submerged < 0.3;
+    for (const anchor of HOTS) {
+      anchor.visibility = anchor.id === 'immersed' ? submerged : 1 - submerged;
+    }
     wireMaterial.opacity = 0.27 + 0.63 * ss(0.15, 0.32, progress);
     // atmosphere follows the biome
     const w = biome(progress);
@@ -1396,17 +1437,27 @@ export function createValley(container, { isMobile, reduceMotion }) {
       _fog.b += FOG[k][0].b * w[k];
       fd += FOG[k][1] * w[k];
     }
-    scene.fog.color.copy(_fog);
-    scene.fog.density = fd;
-    pointUniforms.uFogD.value = fd;
+    scene.fog.color.copy(_fog).lerp(immersedWater.fog, submerged);
+    scene.fog.density = fd + submerged * 0.035;
+    immersedWater.update({
+      nearby: progress > 0.55,
+      depth: submerged,
+      time,
+      pixelRatio: PR,
+      atmosphere: scene.fog,
+    });
+    seaLife.update(progress, time, speed);
+    pointUniforms.uFogD.value = scene.fog.density;
+    pointUniforms.uAir.value = 1 - submerged;
     hemi.intensity = 1.05 - 0.75 * w.c + 0.15 * w.s - 0.3 * w.n;
-    moonLight.intensity = 0.9 - 0.8 * w.c;
+    moonLight.intensity = (0.9 - 0.8 * w.c) * (1 - 0.72 * submerged);
     hemi.color.setRGB(0, 0, 0);
     for (const k of ['r', 'c', 's', 'n']) {
       hemi.color.r += HEMI[k].r * w[k];
       hemi.color.g += HEMI[k].g * w[k];
       hemi.color.b += HEMI[k].b * w[k];
     }
+    hemi.color.lerp(waterLight, submerged);
     // props
     for (const o of spinners) {
       o.rotation.y = time * o.userData.spin;
@@ -1428,7 +1479,8 @@ export function createValley(container, { isMobile, reduceMotion }) {
     wisp.position.copy(camCurve.getPointAt(Math.min(1, progress + 0.016), _s1));
     wisp.position.y += -1.1 + Math.sin(time * 1.4) * 0.25;
     wisp.position.x += 1.2 + Math.sin(time * 0.6) * 1.1;
-    wispCore.material.opacity = 0.6 + 0.3 * Math.sin(time * 5);
+    wispCore.material.opacity = (0.6 + 0.3 * Math.sin(time * 5)) * (1 - ocean);
+    wispLight.intensity = 2.4 * (1 - ocean);
     if (progress < 0.4) {
       const a = water.geometry.attributes.position.array;
       for (let i = 0; i < a.length; i += 3)
@@ -1439,7 +1491,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
       water.geometry.attributes.position.needsUpdate = true;
       const b = water.userData.boat;
       if (b) {
-        b.position.y = WATER_Y + 0.32 + Math.sin(time * 1.1) * 0.08;
+        b.position.y = RIVER_LEVEL + 0.32 + Math.sin(time * 1.1) * 0.08;
         b.rotation.z = Math.sin(time * 0.9) * 0.04;
       }
     }
@@ -1448,8 +1500,8 @@ export function createValley(container, { isMobile, reduceMotion }) {
     pointUniforms.uDisperse.value = disperse;
     stars.material.uniforms.uTime.value = time;
     // weather follows the camera and the biome
-    updateWeather(snow, w.n * 0.6, time);
-    updateWeather(dust, w.s * 0.4, time);
+    updateWeather(snow, w.n * 0.6 * (1 - ocean), time);
+    updateWeather(dust, w.s * 0.4 * (1 - ocean), time);
     embers.visible = progress < 0.3;
     embers.material.uniforms.uTime.value = time;
     // birds
@@ -1495,9 +1547,10 @@ export function createValley(container, { isMobile, reduceMotion }) {
       }
     }
     finalPass.uniforms.uTime.value = time;
-    finalPass.uniforms.uVig.value = speedS;
-    finalPass.uniforms.uAberr.value = speedS * 0.6 + disperse * 0.4;
+    finalPass.uniforms.uVig.value = speedS * (1 - submerged * 0.65);
+    finalPass.uniforms.uAberr.value = (speedS * 0.6 + disperse * 0.4) * (1 - submerged * 0.7);
     composer.render();
+    return submerged;
   }
 
   function updateWeather(particles, alpha, time) {

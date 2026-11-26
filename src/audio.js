@@ -1,5 +1,6 @@
 export function createAmbientSound(AudioContext) {
   let enabled = false;
+  let muffleAmount = 0;
   let ctx,
     master,
     filter,
@@ -100,8 +101,15 @@ export function createAmbientSound(AudioContext) {
       master.gain.setTargetAtTime(enabled ? 1 : 0, ctx.currentTime, enabled ? 0.8 : 0.4);
       return enabled;
     },
-    muffle(active) {
-      if (ctx) filter.frequency.setTargetAtTime(active ? 380 : 9000, ctx.currentTime, 0.35);
+    muffle(amount) {
+      if (
+        !ctx ||
+        amount === muffleAmount ||
+        (amount > 0 && amount < 1 && Math.abs(amount - muffleAmount) < 0.04)
+      )
+        return;
+      muffleAmount = amount;
+      filter.frequency.setTargetAtTime(9000 * (380 / 9000) ** amount, ctx.currentTime, 0.35);
     },
   };
 }
