@@ -1,0 +1,189 @@
+import { clamp } from './math.js';
+import { stationById } from './stations.js';
+import { createExhibitUI, initGallery } from './exhibits.js';
+import { createAmbientSound } from './audio.js';
+
+const KEY_STEPS = new Map([
+  ['ArrowDown', 0.04],
+  ['PageDown', 0.04],
+  [' ', 0.04],
+  ['ArrowUp', -0.04],
+  ['PageUp', -0.04],
+  ['ArrowRight', 0.02],
+  ['ArrowLeft', -0.02],
+]);
+const SCROLL_STEP = 0.00016;
+const EXHIBIT_CLOSE_DISTANCE = 0.11;
+const ASSET_WAIT_MS = 12000;
+
+initGallery();
+startJourney();
+
+async function startJourney() {
+  const loader = document.getElementById('loader');
+  const container = document.querySelector('.js-canvas-container');
+  const isMobile = matchMedia('(max-width: 820px), (pointer: coarse)').matches;
+  const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  loader.hidden = false;
+
+  let valley;
+  try {
+    const { createValley } = await import('./valley.js');
+    valley = createValley(container, { isMobile, reduceMotion });
+  } catch (error) {
+    console.warn('3D 전시를 초기화하지 못했습니다.', error);
+    container.replaceChildren();
+  } finally {
+    loader.hidden = true;
+  }
+  if (!valley) return;
+
+  const AudioContext = window.AudioContext || window.webkitAudioContext;
+  const ambient = AudioContext ? createAmbientSound(AudioContext) : null;
+  const soundButton = document.getElementById('sound');
+  soundButton.hidden = !ambient;
+  soundButton.addEventListener('click', async () => {
+    try {
+      soundButton.setAttribute('aria-pressed', String(await ambient.toggle()));
+    } catch {
+      soundButton.hidden = true;
+    }
+  });
+
+  let progress = 0,
+    target = 0,
+    openId = null;
+  let mouse = null,
+    touchY = null,
+    touchId = null,
+    hoveringStart = false;
+  let speedS = 0,
+    disperse = 0;
+  const ui = createExhibitUI(valley.anchors, goTo, closeExhibit);
+  const dialog = document.getElementById('lightbox');
+  const go = document.getElementById('go');
+
+  function closeExhibit() {
+    if (!openId) return;
+    openId = null;
+    if (Object.hasOwn(stationById, location.hash.slice(1))) {
+      history.replaceState(null, '', location.pathname + location.search);
+    }
+  }
+
+  function goTo(id, updateHash = true) {
+    if (!Object.hasOwn(stationById, id)) return;
+    target = stationById[id].t;
+    openId = id === 'hero' ? null : id;
+    if (updateHash && location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
+  }
+
+  function move(delta) {
+    target = clamp(target + delta, 0, 1);
+  }
+
+  function isPanelScroll(element) {
+    const panel = element.closest('.panel');
+    return panel && panel.scrollHeight > panel.clientHeight + 2;
+  }
+
+  addEventListener('hashchange', () => goTo(location.hash.slice(1) || 'hero', false));
+  addEventListener('pointermove', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    mouse = { x: (event.clientX / innerWidth) * 2 - 1, y: 1 - (event.clientY / innerHeight) * 2 };
+  });
+  document.documentElement.addEventListener('pointerleave', () => {
+    mouse = null;
+  });
+  go.addEventListener('pointerenter', (event) => {
+    if (event.pointerType !== 'mouse') return;
+    hoveringStart = true;
+    ambient?.muffle(true);
+  });
+  go.addEventListener('pointerleave', () => {
+    hoveringStart = false;
+    ambient?.muffle(false);
+  });
+
+  addEventListener(
+    'wheel',
+    (event) => {
+      if (dialog.open || event.ctrlKey || isPanelScroll(event.target)) return;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
+      move(event.deltaY * unit * SCROLL_STEP);
+    },
+    { passive: true },
+  );
+
+  addEventListener(
+    'touchstart',
+    (event) => {
+      const touch = event.touches[0];
+      touchId =
+        event.touches.length === 1 && !dialog.open && !isPanelScroll(event.target) ? touch.identifier : null;
+      touchY = touch?.clientY;
+    },
+    { passive: true },
+  );
+  addEventListener(
+    'touchmove',
+    (event) => {
+      const touch = event.touches[0];
+      if (touchId === null || event.touches.length !== 1 || touch.identifier !== touchId) return;
+      move((touchY - touch.clientY) * SCROLL_STEP * 3.2);
+      touchY = touch.clientY;
+    },
+    { passive: true },
+  );
+  function endTouch() {
+    touchId = null;
+  }
+  addEventListener('touchend', endTouch, { passive: true });
+  addEventListener('touchcancel', endTouch, { passive: true });
+
+  addEventListener('keydown', (event) => {
+    if (dialog.open || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.key === 'Escape' && openId) {
+      closeExhibit();
+      return;
+    }
+    if (event.target.closest('input, textarea, select, [contenteditable]')) return;
+    if ((event.key === ' ' || event.key === 'Enter') && event.target.closest('a, button')) return;
+    if (event.key === 'Enter' && !openId && ui.activeId && ui.activeId !== 'hero') goTo(ui.activeId);
+    if (openId && isPanelScroll(event.target)) return;
+    const step = KEY_STEPS.get(event.key);
+    if (step !== undefined) move(step);
+    else if (event.key === 'Home') target = 0;
+    else if (event.key === 'End') target = 1;
+    else return;
+    event.preventDefault();
+  });
+
+  addEventListener('resize', valley.resize);
+  document.body.classList.add('explore');
+  loader.hidden = false;
+  goTo(location.hash.slice(1), false);
+  if (reduceMotion) progress = target;
+
+  const started = performance.now();
+  let lastFrame = started;
+  function frame(now) {
+    const dt = Math.max(0.001, Math.min(0.05, (now - lastFrame) / 1000));
+    lastFrame = now;
+    const previousProgress = progress;
+    progress += (target - progress) * (1 - Math.exp(-dt * (reduceMotion ? 9 : 3.2)));
+    if (Math.abs(target - progress) < 0.0001) progress = target;
+    const speed = Math.abs(progress - previousProgress) / dt;
+    speedS += (clamp(speed * 28, 0, 1) - speedS) * (1 - Math.exp(-dt * 3));
+    disperse += ((hoveringStart ? 1 : 0) - disperse) * (1 - Math.exp(-dt * 2.2));
+    if (openId && Math.abs(target - stationById[openId].t) > EXHIBIT_CLOSE_DISTANCE) closeExhibit();
+    valley.render({ progress, openId, time: (now - started) / 1000, dt, speed, speedS, disperse, mouse });
+    ui.update(progress, openId, valley.camera);
+    if (!loader.hidden && (valley.assetsReady || now - started > ASSET_WAIT_MS)) {
+      loader.hidden = true;
+      ui.show();
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+}

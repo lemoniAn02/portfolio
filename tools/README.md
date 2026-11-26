@@ -49,4 +49,4 @@ python tools/glbinfo.py models
 python tools/build_artifact.py
 ```
 
-`index.html` 을 claude.ai 아티팩트용 복사본 `dist/artifact.html` 로 만듭니다(문서 뼈대와 import map 제거, CDN `+esm` 경로, 모델 참조를 `.wasm` 이름으로). 아티팩트 호스트가 `.glb` 를 받지 않아 같은 바이트를 `.wasm` 이름으로 올립니다.
+`dist/artifact.html` 에 스타일과 로컬 모듈을 인라인으로 묶은 임베드용 HTML 조각을 만듭니다. 실행 환경에서 Blob 모듈과 CDN 모듈을 허용해야 합니다. 사진은 `img/` 에, GLB 바이트는 `.wasm` 확장자로 바꾼 이름으로 `models/` 에 함께 올립니다.
