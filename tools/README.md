@@ -43,6 +43,10 @@ python tools/glbinfo.py models
 
 각 GLB 의 크기, 삼각형 수, 노드 이름, 경계 상자를 출력합니다. 배치할 때 `scale` 을 정하는 데 씁니다.
 
+## 바다 고래 모델
+
+`models/i-humpback.glb`는 Innerscene의 혹등고래 모델(CC0)입니다. 이 포트폴리오에 맞게 텍스처를 최대 768px로 줄였고, 수영할 때 꼬리가 움직이도록 셰이더에서 변형합니다. [원본 모델과 라이선스](https://www.innerscene.com/tools/library/3d-parts/humpback-whale-f5dfba16)
+
 ## `build_artifact.py`
 
 ```powershell

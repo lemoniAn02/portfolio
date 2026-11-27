@@ -15,7 +15,7 @@ HTML과 CSS, JavaScript 모듈로 구성되며 별도 빌드 없이 실행합니
 | `src/models.js` | GLB 로딩, 캐싱과 배치 |
 | `src/portfolio.css` | 전시 UI, 반응형 레이아웃과 기본 페이지 스타일 |
 | `img/` | 전시 갤러리 사진과 로고 (1280px JPEG / PNG) |
-| `models/` | 프로젝트 에셋 GLB (`k-*` 왕의 행차, `n-*` 노디세이) |
+| `models/` | 프로젝트 에셋 GLB (`k-*` 왕의 행차, `n-*` 노디세이, `i-*` Immersed 고래) |
 | `tools/` | Unity 내보내기 스크립트, GLB 텍스처 축소, 아티팩트 빌드 |
 
 외부 의존은 CDN의 three.js(0.160.0)와 Google Fonts뿐입니다.
@@ -33,6 +33,7 @@ python -m http.server 8765
 ## 내용 수정
 
 - **정거장 추가**: `src/stations.js`에 `{ id, t, label, landmark }`를 추가합니다. `index.html`에는 같은 ID의 `.panel[data-station]`을 추가하고, `src/valley.js`에서 `hot(id, x, y, z)`로 소품 위치를 연결합니다. 트레일과 핫스팟 버튼은 자동으로 생성됩니다. 이웃 정거장이 가까우면 `reach`로 반응 범위를 조정합니다.
+- **전시 버튼**: 가까운 전시 하나를 표시합니다. 소품과 버튼이 화면 안에 들어오면 소품 근처에, 그 밖에서는 화면 아래쪽에 표시합니다.
 - **채울 자리**: `<!-- TODO -->` 주석이 있는 곳 — 수상명, 이메일 · GitHub · 이력서, 프로젝트 링크.
 - **사진**: `img/` 에 넣고 패널의 `.gallery img` 의 `src` 를 바꿉니다. 갤러리는 16:9 로 잘려 보입니다.
 - **모델 교체**: `tools/README.md` 참고. 내보낸 GLB 는 `models/` 에 두고 `placeModel()` / `scatterModel()` 로 배치합니다.

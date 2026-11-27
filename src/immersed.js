@@ -4,11 +4,14 @@ import { clamp } from './math.js';
 import { stationById } from './stations.js';
 import { createWhale } from './whale.js';
 
-export function createImmersedSea(center, { isMobile, reduceMotion }) {
-  const fog = new THREE.Color(0x173b45);
-  const geometry = new THREE.PlaneGeometry(176, 146, 66, 56);
+export function createImmersedSea(
+  center,
+  { isMobile, reduceMotion, seaCoast, seaHorizon, seaMoonDirection, seaHorizonColor },
+) {
+  const fog = new THREE.Color(0x133344);
+  const geometry = new THREE.PlaneGeometry(3600, seaCoast - seaHorizon);
   geometry.rotateX(-Math.PI / 2);
-  geometry.translate(center.x, SEA_LEVEL, center.z);
+  geometry.translate(center.x, SEA_LEVEL, (seaCoast + seaHorizon) / 2);
   const surface = new THREE.Mesh(
     geometry,
     new THREE.ShaderMaterial({
@@ -19,45 +22,57 @@ export function createImmersedSea(center, { isMobile, reduceMotion }) {
         uTime: { value: 0 },
         uCenter: { value: new THREE.Vector2(center.x, center.z) },
         uDeep: { value: fog },
-        uLight: { value: new THREE.Color(0x7ba7ad) },
+        uSurface: { value: new THREE.Color(0x112c41) },
+        uLight: { value: new THREE.Color(0xa6cedb) },
+        uMoon: { value: seaMoonDirection },
+        uHorizon: { value: seaHorizonColor },
+        uOcean: { value: 0 },
         uMist: { value: new THREE.Color() },
         uMistDensity: { value: 0 },
       },
       vertexShader: `
-        uniform float uTime;
         varying vec3 vWorld;
         void main() {
-          vec3 wave = position;
-          wave.y += .067 * sin(position.x * .6 + position.z * .47 - uTime * .86);
-          wave.y += .037 * sin(position.z * .92 + uTime * .55);
-          vWorld = (modelMatrix * vec4(wave, 1.0)).xyz;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(wave, 1.0);
+          vWorld = (modelMatrix * vec4(position, 1.0)).xyz;
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: `
-        uniform float uTime, uMistDensity;
+        uniform float uTime, uMistDensity, uOcean;
         uniform vec2 uCenter;
-        uniform vec3 uDeep, uLight, uMist;
+        uniform vec3 uDeep, uSurface, uLight, uMist, uMoon, uHorizon;
         varying vec3 vWorld;
         void main() {
           vec2 p = vWorld.xz - uCenter;
-          float a = sin(dot(p, vec2(.43, .86)) - uTime * .62 + .63 * sin(p.x * .6 + p.y * .24));
-          float b = sin(dot(p, vec2(-.61, 1.18)) + uTime * .47 + .73 * sin(p.y * .47));
-          float ripple = smoothstep(-.95, .98, .68 * a + .32 * b);
-          vec3 view = vWorld - cameraPosition;
+          float swell = dot(p, vec2(.12,.38)) - uTime*.86 + .55*sin(p.x*.11 + p.y*.06);
+          float crossSwell = dot(p, vec2(-.43,.21)) + uTime*.65 + .53*cos(p.y*.15);
+          float ripples = dot(p, vec2(.98,.79)) + uTime*1.03 + .85*sin(crossSwell*.6);
+          float fine = dot(p, vec2(2.3,-1.45)) - uTime*1.42 + sin(swell*.5+ripples*.44);
+          vec3 view = cameraPosition - vWorld;
           float distanceToSurface = length(view);
-          float facing = abs(normalize(view).y);
-          vec2 lightOffset = (p - vec2(2., -7.)) * vec2(.07, .035);
-          float poolOfLight = exp(-dot(lightOffset, lightOffset));
-          float light = (.16 + .29 * ripple + .16 * poolOfLight) * (.65 + .35 * facing);
-          vec3 color = mix(uDeep, uLight, light);
+          vec3 look = view / max(distanceToSurface,.001);
+          float detail = 1. - smoothstep(48.,115.,distanceToSurface);
           if (gl_FrontFacing) {
-            float mist = distanceToSurface * uMistDensity;
-            float glint = pow(ripple, 4.) * (.09 + .22 * (1. - facing));
-            color = mix(color * (.54 + .22 * (1. - facing)) + uLight * glint, uMist, 1. - exp(-mist * mist));
-          } else {
-            color = mix(color, uDeep, smoothstep(8., 37., distanceToSurface));
+            vec2 slope = vec2(.12,.38)*cos(swell)*.18 + vec2(-.43,.21)*cos(crossSwell)*.14;
+            slope += (vec2(.98,.79)*cos(ripples)*.052 + vec2(2.3,-1.45)*cos(fine)*.019)*detail;
+            vec3 normal = normalize(vec3(-slope.x,1.,-slope.y));
+            float fresnel = pow(1. - max(0.,dot(normal,look)),4.);
+            vec3 color = mix(uSurface*(.85+.22*sin(swell)),uHorizon*.72,.12+.74*fresnel);
+            vec3 halfAngle = normalize(uMoon + look);
+            float spec = max(0.,dot(normal,halfAngle));
+            float reflection = (pow(spec,38.)*.16 + pow(spec,150.)*.42)*smoothstep(.1,1.,uOcean);
+            float mist = distanceToSurface * min(uMistDensity,.004);
+            vec3 horizon = mix(uMist, uHorizon, uOcean);
+            color = mix(color + uLight*reflection,horizon,1. - exp(-mist*mist));
+            gl_FragColor = vec4(color,.96+.038*fresnel);
+            return;
           }
-          gl_FragColor = vec4(color, gl_FrontFacing ? .86 + .13 * (1. - facing) : 1.);
+          float waves = .50*sin(swell)+.34*sin(crossSwell)+.16*sin(ripples);
+          float ripple = smoothstep(-.92,.94,waves);
+          vec2 lightOffset = (p - vec2(3., -12.)) * vec2(.044,.028);
+          float litWater = exp(-dot(lightOffset,lightOffset));
+          float light = (.075 + .17*ripple + .20*litWater)*(.57 + .43*abs(look.y));
+          vec3 color = mix(uDeep,uLight,light);
+          gl_FragColor = vec4(mix(color,uDeep,smoothstep(10.,86.,distanceToSurface)),1.);
         }`,
     }),
   );
@@ -66,10 +81,10 @@ export function createImmersedSea(center, { isMobile, reduceMotion }) {
   const positions = new Float32Array(moteCount * 3);
   const phases = new Float32Array(moteCount);
   for (let i = 0; i < moteCount; i++) {
-    // A fixed sequence keeps the pool consistent without changing scenery elsewhere.
-    positions[i * 3] = center.x + (fract(i * 0.618) - 0.5) * 29;
+    // A fixed sequence keeps this patch of water consistent on each visit.
+    positions[i * 3] = center.x + (fract(i * 0.618) - 0.5) * 56;
     positions[i * 3 + 1] = SEA_LEVEL - 0.35 - fract(i * 0.754) * 6.5;
-    positions[i * 3 + 2] = center.z + (fract(i * 0.491) - 0.5) * 48;
+    positions[i * 3 + 2] = center.z - 16 + (fract(i * 0.491) - 0.5) * 105;
     phases[i] = fract(i * 0.414);
   }
   const moteGeometry = new THREE.BufferGeometry();
@@ -110,11 +125,12 @@ export function createImmersedSea(center, { isMobile, reduceMotion }) {
   return {
     group,
     fog,
-    update({ nearby, depth, time, pixelRatio, atmosphere }) {
+    update({ nearby, depth, ocean, time, pixelRatio, atmosphere }) {
       group.visible = nearby;
       if (!nearby) return;
       motes.visible = depth > 0;
       surface.material.uniforms.uTime.value = reduceMotion ? 0 : time;
+      surface.material.uniforms.uOcean.value = ocean;
       surface.material.uniforms.uMist.value.copy(atmosphere.color);
       surface.material.uniforms.uMistDensity.value = atmosphere.density;
       motes.material.uniforms.uTime.value = surface.material.uniforms.uTime.value;
@@ -130,8 +146,7 @@ function fract(value) {
 
 export function createSeaLife(path, loadModel, { isMobile, reduceMotion }) {
   const group = new THREE.Group();
-  const whale = createWhale();
-  whale.body.scale.setScalar(1.12);
+  const whale = createWhale(loadModel);
   group.add(whale.body);
 
   const raft = new THREE.Group();
@@ -157,7 +172,7 @@ export function createSeaLife(path, loadModel, { isMobile, reduceMotion }) {
   );
   raft.add(wake);
 
-  const whaleStop = stationById.immersed.t + (isMobile ? 0.034 : 0.025);
+  const whaleStop = stationById.immersed.t;
   const whaleCenter = path.getPointAt(whaleStop);
   const forward = path.getTangentAt(whaleStop);
   const right = new THREE.Vector3(-forward.z, 0, forward.x);
@@ -168,16 +183,17 @@ export function createSeaLife(path, loadModel, { isMobile, reduceMotion }) {
 
   return {
     group,
-    update(progress, time, speed) {
+    update(progress, time, speed, exhibitOpen) {
       group.visible = progress > 0.64 && progress < 0.93;
       if (!group.visible) {
         enteredAt = null;
         return;
       }
 
-      const route = clamp(progress + 0.007, RAFT_DEPARTURE, RAFT_LANDING);
+      const route = clamp(progress, RAFT_DEPARTURE, RAFT_LANDING);
       path.getPointAt(route, raft.position);
       path.getTangentAt(route, raftTangent);
+      raft.position.addScaledVector(raftTangent, 4.7);
       const motion = reduceMotion ? 0 : time;
       raft.position.y = SEA_LEVEL + 0.25 + 0.08 * Math.sin(motion * 1.15);
       raft.rotation.set(
@@ -188,23 +204,23 @@ export function createSeaLife(path, loadModel, { isMobile, reduceMotion }) {
       const sailing = route > RAFT_DEPARTURE && route < RAFT_LANDING;
       wake.material.opacity = sailing ? Math.min(speed * 3.8, 0.46) : 0;
 
-      const watching = progress > stationById.immersed.t - 0.031 && progress < RAFT_LANDING;
+      const watching = progress > stationById.immersed.t - 0.016 && progress < RAFT_LANDING;
       if (!watching) enteredAt = null;
-      else if (enteredAt === null) enteredAt = time;
+      else if (enteredAt === null || exhibitOpen) enteredAt = time;
       whale.body.visible = watching;
       if (!watching) return;
 
-      const age = reduceMotion ? 1.25 : time - enteredAt;
-      const sweep = age * 0.143;
+      const age = reduceMotion ? 1.25 : time - enteredAt + 1.25;
+      const sweep = age * 0.135;
       whale.body.position
         .copy(whaleCenter)
-        .addScaledVector(right, 6 - 25 * Math.sin(sweep))
-        .addScaledVector(forward, 11 * (1 - Math.cos(sweep)));
-      whale.body.position.y = SEA_LEVEL - 2.5 + 0.58 * Math.sin(0.7 + age * 0.25);
+        .addScaledVector(right, (isMobile ? 5.7 : 7) - 26 * Math.sin(sweep))
+        .addScaledVector(forward, (isMobile ? 37 : 24) + 9 * (1 - Math.cos(sweep)) - 14 * Math.sin(sweep));
+      whale.body.position.y = SEA_LEVEL - 5.35 + 0.63 * Math.sin(0.7 + age * 0.25);
       heading
         .copy(right)
-        .multiplyScalar(-25 * Math.cos(sweep))
-        .addScaledVector(forward, 11 * Math.sin(sweep));
+        .multiplyScalar(-26 * Math.cos(sweep))
+        .addScaledVector(forward, 9 * Math.sin(sweep) - 14 * Math.cos(sweep));
       whale.body.rotation.y = Math.atan2(heading.x, heading.z);
       whale.animate(age);
     },

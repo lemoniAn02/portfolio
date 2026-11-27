@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { clamp, fbm, hash2, lerp, ss, vnoise } from './math.js';
-import { SEA_LEVEL, landingProfile, oceanProfile } from './dive.js';
+import { OCEAN_EXTENSION, SEA_LEVEL, landingProfile, oceanDistance, oceanProfile } from './dive.js';
 
 const C = (hex) => new THREE.Color(hex);
 const mixC = (a, b, t, out) => out.copy(a).lerp(b, t);
 
-export const pathXZ = new THREE.CatmullRomCurve3(
+const valleyPath = new THREE.CatmullRomCurve3(
   [
     [0, 0, 0],
     [8, 0, -70],
@@ -22,8 +22,22 @@ export const pathXZ = new THREE.CatmullRomCurve3(
   'centripetal',
   0.5,
 );
+const tangentStart = new THREE.Vector3();
+export const pathXZ = {
+  getPointAt(t, target = new THREE.Vector3()) {
+    valleyPath.getPointAt(t, target);
+    target.z -= oceanDistance(t);
+    return target;
+  },
+  getTangentAt(t, target = new THREE.Vector3()) {
+    this.getPointAt(Math.max(0, t - 0.0005), tangentStart);
+    return this.getPointAt(Math.min(1, t + 0.0005), target)
+      .sub(tangentStart)
+      .normalize();
+  },
+};
 const PN = 900,
-  pathS = pathXZ.getSpacedPoints(PN);
+  pathS = Array.from({ length: PN + 1 }, (_, i) => pathXZ.getPointAt(i / PN));
 export function nearestPath(x, z) {
   let bi = 0,
     bd = 1e18;
@@ -73,11 +87,15 @@ function terrainH(x, z, np) {
   h -= w.r * (1 - ss(0, 9, d)) * 3.0; // river channel
   const flat = 1 - ss(2, 8, d);
   h = lerp(h, fy - w.r * 3.0, flat * 0.85); // keep the walkway level
-  const seabed = SEA_LEVEL - 10.5 + (n1 - 0.5) * 3.4 + (n2 - 0.5) * 1.5;
-  h = lerp(h, seabed, oceanProfile(p) * (1 - ss(38, 76, d)));
+  const seabed = SEA_LEVEL - 24 + (n1 - 0.5) * 7 + (n2 - 0.5) * 2;
+  h = lerp(h, seabed, oceanProfile(p));
   const shore = landingProfile(p) * (1 - ss(6, 24, d));
   const landingHeight = lerp(SEA_LEVEL - 2.1, fy - 0.25, ss(0.825, 0.867, p));
   h = lerp(h, landingHeight, shore);
+  // Keep open water on either side of the snowy landing.
+  const shoreFlanks = ss(0.831, 0.847, p) * (1 - ss(0.883, 0.928, p)) * ss(29, 93, d);
+  const islandEdge = ss(0.827, 0.847, p) * ss(132, 205, Math.abs(x));
+  h = lerp(h, SEA_LEVEL - 5, Math.max(shoreFlanks, islandEdge));
   return h;
 }
 const TC = {
@@ -136,7 +154,7 @@ function terrainColor(x, z, h, np, out) {
     out.g += _c1.g * w.n;
     out.b += _c1.b * w.n;
   }
-  const ocean = ss(0.03, 0.55, oceanProfile(p)) * (1 - ss(59, 76, d));
+  const ocean = ss(0.03, 0.55, oceanProfile(p));
   if (ocean > 0 && h < SEA_LEVEL + 0.4) {
     const wet = 1 - ss(SEA_LEVEL - 0.2, SEA_LEVEL + 0.4, h);
     out.lerp(mixC(TC.poolA, TC.poolB, n, _c1), ocean * wet);
@@ -151,9 +169,9 @@ export function createTerrain(scene, isMobile) {
   const TX0 = -210,
     TZ0 = 100,
     TW = 420,
-    TD = 900,
+    TD = 900 + OCEAN_EXTENSION,
     NX = isMobile ? 96 : 150,
-    NZ = isMobile ? 200 : 300,
+    NZ = isMobile ? 285 : 425,
     DX = TW / NX,
     DZ = TD / NZ;
   const Hgrid = new Float32Array((NX + 1) * (NZ + 1));

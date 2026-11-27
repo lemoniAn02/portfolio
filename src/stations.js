@@ -5,7 +5,7 @@ export const stations = [
   { id: 'skills', t: 0.26, label: '기술', landmark: '이정표' },
   { id: 'roady', t: 0.42, label: 'ROADY', landmark: '순찰 로봇' },
   { id: 'kings', t: 0.64, label: '왕의 행차', landmark: '왕의 마차' },
-  { id: 'immersed', t: 0.766, label: 'Immersed', landmark: '달빛 바다', reach: 0.031 },
+  { id: 'immersed', t: 0.766, label: 'Immersed', landmark: '달빛 바다', reach: 0.031, showInLowerView: true },
   { id: 'noddsay', t: 0.86, label: '노디세이', landmark: '뗏목' },
   { id: 'home', t: 0.955, label: '집', landmark: '연락처' },
 ];

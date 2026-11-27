@@ -2,6 +2,7 @@ import { clamp } from './math.js';
 import { stationById } from './stations.js';
 import { createExhibitUI, initGallery } from './exhibits.js';
 import { createAmbientSound } from './audio.js';
+import { moveAlongJourney } from './dive.js';
 
 const KEY_STEPS = new Map([
   ['ArrowDown', 0.04],
@@ -79,7 +80,7 @@ async function startJourney() {
   }
 
   function move(delta) {
-    target = clamp(target + delta, 0, 1);
+    target = moveAlongJourney(target, delta);
   }
 
   function isPanelScroll(element) {

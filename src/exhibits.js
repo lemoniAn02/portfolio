@@ -58,6 +58,8 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
       const button = createLabelButton(station.landmark + ' · ' + station.label);
       button.className = 'hot';
       button.dataset.go = station.id;
+      button.setAttribute('aria-controls', station.id);
+      button.hidden = true;
       button.inert = true;
       hotspotList.append(button);
       return { anchor, station, button };
@@ -68,7 +70,14 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
     activeId,
     previousWidth,
     heroOpacity = -1;
+  let shownHotspot, hotspotBounds, hotspotSize;
   let ready = false;
+  const projected = anchors[0]?.pos.clone();
+  const invalidateHotspotBounds = () => {
+    hotspotBounds = null;
+  };
+  addEventListener('resize', invalidateHotspotBounds);
+  document.fonts?.ready.then(invalidateHotspotBounds);
   ui.inert = true;
   ui.addEventListener('click', (event) => {
     const control = event.target.closest('[data-go]');
@@ -119,26 +128,7 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
       }
     }
 
-    for (const { anchor, station, button } of hotspots) {
-      const distance = Math.abs(progress - station.t);
-      const reach = station.reach ?? 0.09;
-      let opacity =
-        ready && openId !== station.id
-          ? (1 - ss(reach * 0.55, reach, distance)) * (anchor.visibility ?? 1)
-          : 0;
-      if (opacity > 0) {
-        projected.copy(anchor.pos).project(camera);
-        const { x, y, z } = projected;
-        if (z < -1 || z > 1 || Math.abs(x) > 1 || Math.abs(y) > 1) opacity = 0;
-        else {
-          button.style.left = Math.round(((x + 1) * innerWidth) / 2) + 'px';
-          button.style.top = Math.round(((1 - y) * innerHeight) / 2) + 'px';
-        }
-      }
-      button.style.opacity = opacity;
-      button.inert = opacity <= 0.3;
-      button.classList.toggle('near', distance < 0.03);
-    }
+    updateHotspot(progress, openId, camera);
 
     let nearest,
       nearestDistance = 0.085;
@@ -162,7 +152,60 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
     }
   }
 
-  const projected = anchors[0].pos.clone();
+  function updateHotspot(progress, openId, camera) {
+    let nearest,
+      nearestDistance = Infinity;
+    if (ready && !openId) {
+      for (const hotspot of hotspots) {
+        const { anchor, station } = hotspot;
+        const distance = Math.abs(progress - station.t);
+        const reach = station.reach ?? 0.09;
+        const proximity = 1 - ss(reach * 0.55, reach, distance);
+        if (distance < nearestDistance && proximity * (anchor.visibility ?? 1) > 0.4) {
+          nearest = hotspot;
+          nearestDistance = distance;
+        }
+      }
+    }
+
+    if (nearest !== shownHotspot) {
+      if (shownHotspot) {
+        shownHotspot.button.hidden = true;
+        shownHotspot.button.inert = true;
+      }
+      shownHotspot = nearest;
+      hotspotSize = null;
+      if (shownHotspot) {
+        shownHotspot.button.inert = false;
+        shownHotspot.button.hidden = false;
+      }
+    }
+    if (!shownHotspot) return;
+
+    const { anchor, button, station } = shownHotspot;
+    if (station.showInLowerView) return;
+    if (!hotspotBounds) {
+      hotspotBounds = hotspotList.getBoundingClientRect();
+      hotspotSize = null;
+    }
+    hotspotSize ??= { width: button.offsetWidth, height: button.offsetHeight };
+    projected.copy(anchor.pos).project(camera);
+    const x = Math.round(((projected.x + 1) * innerWidth) / 2 - hotspotBounds.left);
+    const y = Math.round(((1 - projected.y) * innerHeight) / 2 - hotspotBounds.top);
+    const nearObject =
+      projected.z >= -1 &&
+      projected.z <= 1 &&
+      x >= hotspotSize.width / 2 &&
+      x <= hotspotBounds.width - hotspotSize.width / 2 &&
+      y >= hotspotSize.height / 2 &&
+      y <= hotspotBounds.height - hotspotSize.height / 2;
+    button.classList.toggle('on-object', nearObject);
+    if (nearObject) {
+      button.style.setProperty('--hot-x', x + 'px');
+      button.style.setProperty('--hot-y', y + 'px');
+    }
+  }
+
   return {
     update,
     get activeId() {
@@ -180,6 +223,7 @@ function createLabelButton(label) {
   const button = document.createElement('button');
   button.type = 'button';
   const marker = document.createElement('i');
+  marker.setAttribute('aria-hidden', 'true');
   const text = document.createElement('span');
   text.textContent = label;
   button.append(marker, text);
