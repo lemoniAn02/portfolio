@@ -55,7 +55,7 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
     .filter((anchor) => document.getElementById(anchor.id))
     .map((anchor) => {
       const station = stationById[anchor.id];
-      const button = createLabelButton(station.landmark + ' · ' + station.label);
+      const button = createLabelButton(station.button ?? station.landmark + ' · ' + station.label);
       button.className = 'hot';
       button.dataset.go = station.id;
       button.setAttribute('aria-controls', station.id);
