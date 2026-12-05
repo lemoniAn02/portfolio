@@ -1,0 +1,44 @@
+# 개발 안내
+
+사이트의 파일 구조와 내용을 고치는 방법입니다. 브랜치 · 커밋 · MR 규칙은 [CONVENTIONS.md](CONVENTIONS.md)를 봅니다.
+
+HTML과 CSS, JavaScript 모듈로 구성되며 별도 빌드 없이 실행합니다. 프로젝트 구간의 소품은 각 게임에서 실제로 쓴 에셋을 Unity에서 GLB로 내보낸 것입니다.
+
+## 구조
+
+| 경로 | 내용 |
+| --- | --- |
+| `index.html` | 소개, 전시 내용, 갤러리와 링크 |
+| `src/stations.js` | 정거장 순서, 진행 위치, 트레일과 핫스팟 라벨 |
+| `src/main.js`, `src/exhibits.js` | 주행 입력, 전시 패널, 트레일과 갤러리 |
+| `src/valley.js`, `src/terrain.js` | three.js 씬, 지형, 소품, 카메라와 후처리 |
+| `src/dive.js`, `src/immersed.js`, `src/whale.js` | Immersed 바다, 카메라 경로, 뗏목 주행과 고래 |
+| `src/models.js` | GLB 로딩, 캐싱과 배치 |
+| `src/portfolio.css` | 전시 UI, 반응형 레이아웃과 기본 페이지 스타일 |
+| `img/` | 전시 갤러리 사진과 로고 (1280px JPEG / PNG) |
+| `models/` | 프로젝트 에셋 GLB (`k-*` 킹스퍼레이드, `n-*` 노디세이, `i-*` Immersed 고래) |
+| `portfolio.pdf` | 연락처 전시와 README에서 여는 포트폴리오 PDF |
+| `docs/` | 개발 안내, 작업 규칙, README에 쓰는 PDF 미리보기 이미지(`docs/img/`) |
+| `tools/` | Unity 내보내기 스크립트, GLB 텍스처 축소, 아티팩트 빌드 |
+
+외부 의존은 CDN의 three.js(0.160.0)와 Google Fonts뿐입니다.
+
+## 실행
+
+```powershell
+python -m http.server 8765
+```
+
+브라우저에서 `http://localhost:8765` 을 엽니다. `file://` 로 열면 모듈 스크립트가 실행되지 않습니다. 스크립트를 고친 뒤에는 브라우저가 예전 모듈을 캐시에서 불러올 수 있으니 강력 새로고침(`Ctrl+Shift+R`)으로 확인합니다.
+
+3D 렌더링은 창 크기와 화면 픽셀 밀도에 맞춰 조정합니다. 데스크톱은 최대 400만 픽셀, 모바일은 최대 240만 픽셀을 사용합니다.
+
+## 내용 수정
+
+- **정거장 추가**: `src/stations.js`에 `{ id, t, label, landmark }`를 추가합니다. `index.html`에는 같은 ID의 `.panel[data-station]`을 추가하고, `src/valley.js`에서 `hot(id, x, y, z)`로 소품 위치를 연결합니다. 트레일과 핫스팟 버튼은 자동으로 생성됩니다. 이웃 정거장이 가까우면 `reach`로 반응 범위를 조정합니다.
+- **전시 버튼**: 가까운 전시 하나를 표시합니다. 소품과 버튼이 화면 안에 들어오면 소품 근처에, 그 밖에서는 소품이 있는 쪽 화면 가장자리에 화살표와 함께 표시합니다.
+- **구간 길이**: 정거장 사이를 지나는 데 드는 스크롤 양은 `src/dive.js`의 `LEGS`에서 구간별로 정합니다.
+- **채울 자리**: `<!-- TODO -->` 주석이 있는 곳 — 소개 문안, 이메일 · 이력서, 프로젝트 링크.
+- **사진**: `img/` 에 넣고 패널의 `.gallery img` 의 `src` 를 바꿉니다. 갤러리는 16:9 로 잘려 보입니다.
+- **모델 교체**: [tools/README.md](../tools/README.md) 참고. 내보낸 GLB 는 `models/` 에 두고 `placeModel()` / `scatterModel()` 로 배치합니다.
+- **포트폴리오 PDF 교체**: `portfolio.pdf` 를 같은 이름으로 바꿉니다. README의 미리보기는 PDF 1 – 4쪽(`docs/img/pdf-01.jpg` – `pdf-04.jpg`)과 프로젝트 표지 5 · 10 · 14쪽(`pdf-noddsay.jpg` · `pdf-kings.jpg` · `pdf-roady.jpg`)을 1280px JPEG로 뽑은 것이므로, 해당 쪽이 바뀌면 같은 이름으로 다시 뽑습니다. 2쪽(프로필)만은 PDF 그대로가 아니라 이메일과 사진을 뺀 판을 따로 만들어 넣습니다.
