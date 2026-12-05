@@ -83,7 +83,7 @@
       <li>
         <time class="when" datetime="2026">2026</time>
         <b>특화 프로젝트 우수상 <span class="award-rank">(1등)</span></b>
-        <small>삼성청년 SW·AI 아카데미 · 왕의 행차</small>
+        <small>삼성청년 SW·AI 아카데미 · 킹스퍼레이드</small>
       </li>
       <li>
         <time class="when" datetime="2026">2026</time>
@@ -162,29 +162,30 @@
     </div>
   </article>
 
-  <!-- 05 사막의 행차 · 왕의 행차 -->
+  <!-- 05 사막의 행차 · 킹스퍼레이드 -->
   <article class="panel wide" id="kings" data-station="kings">
     <div class="eyebrow"><i></i><span>Project 2 · 사막의 행차</span></div>
-    <h2>왕의 행차 <small>King’s PaRaid</small></h2>
-    <div class="sub">2026.08 – 09 · Unity 클라이언트 · UI/UX · 수레·마차 시스템</div>
-    <div class="gallery"><button type="button"><img src="img/kings-1.jpg" alt="왕의 행차 컨셉 아트" loading="lazy" decoding="async"></button><button type="button"><img src="img/kings-2.jpg" alt="왕의 행차 메인 메뉴" loading="lazy" decoding="async"></button><button type="button"><img src="img/kings-3.jpg" alt="왕의 행차 다리 건설 장면" loading="lazy" decoding="async"></button></div>
+    <h2>킹스퍼레이드 <small>King’s PaRaid</small></h2>
+    <div class="sub">2026.08 – 10 · 6인 팀 · 팀장 · Unity 클라이언트 · UI/UX 아트 디렉션</div>
+    <div class="gallery"><button type="button"><img src="img/kings-1.jpg" alt="킹스퍼레이드 컨셉 아트" loading="lazy" decoding="async"></button><button type="button"><img src="img/kings-2.jpg" alt="킹스퍼레이드 메인 메뉴" loading="lazy" decoding="async"></button><button type="button"><img src="img/kings-3.jpg" alt="킹스퍼레이드 다리 건설 장면" loading="lazy" decoding="async"></button></div>
     <div class="cols">
       <div>
-        <p>1~4명의 신하가 멈추지 않는 왕의 마차 앞에서 돌·모래·나무를 캐고, 수레로 도로를 만들어 깔며 행차를 완주시키는 실시간 협동 파티 게임. Rust 전용 서버와 Netcode로 온라인과 LAN을 지원합니다.</p>
+        <p>멈추지 않는 왕의 마차 앞에서 1~4명이 함께 길을 잇는 실시간 협동 PC 게임. 돌·모래를 캐 수레에 넣어 도로를 만들고 마차 앞에 깔아 길을 잇습니다. 왕의 기분이 바닥나면 동료가 처형되고, 남은 플레이어가 소생 수레로 구출합니다. 팀장으로 시작 화면부터 결과까지 플레이어가 만나는 흐름을 설계하고 구현했습니다.</p>
         <ul class="bullets">
-          <li>대기실 · 튜토리얼 · HUD 프로필 · 정비소 HUD 등 인게임 UI 전반</li>
-          <li>커스터마이징 상점(54종)과 수레 업그레이드 마트 구현</li>
-          <li>수레 도로 제작 연출, 후속 수레 바퀴 회전, 마차·수레 탑승 이동</li>
-          <li>음성 채팅 상태 UI와 대기실 시스템 채팅 알림</li>
+          <li>시작 화면 · 방 만들기·참가(6자리 코드) · 대기방 · 인게임 HUD · 정비소로 이어지는 화면 흐름과 UI 구현</li>
+          <li>팀 공용 재화로 수레를 강화하는 정비소와 캐릭터 꾸미기 상점 UI 구현</li>
+          <li>첫 실행 튜토리얼, 1인 플레이 안내서, 조준 대상에 맞춘 키 안내, 처형·소생 상태 표시</li>
+          <li>브랜드·무드·캐릭터 규칙을 정리한 아트 디렉션 가이드, 해상도 기준과 Pretendard TMP 타이포그래피 시스템</li>
+          <li>Unity 씬·스크립트 폴더 규약 문서화, KPT 기반 일일회고 운영</li>
         </ul>
-        <div class="chips"><span class="chip">Unity 6</span><span class="chip">Netcode for GameObjects</span><span class="chip">uGUI</span><span class="chip">Input System</span><span class="chip">WebRTC</span></div>
+        <div class="chips"><span class="chip">Unity 6</span><span class="chip">C#</span><span class="chip">uGUI</span><span class="chip">TextMeshPro</span><span class="chip">Netcode for GameObjects</span><span class="chip">WebRTC</span><span class="chip">Protobuf</span></div>
         <div class="links"><a href="https://j15a603.p.ssafy.io/" target="_blank" rel="noopener">다운로드 페이지 ↗</a></div>
-        <!-- TODO: 왕의 행차 저장소 링크 추가 -->
+        <!-- TODO: 킹스퍼레이드 저장소 링크 추가 -->
       </div>
       <div class="cases">
-        <div class="case"><b>후속 수레 바퀴가 돌지 않음</b><span class="metric">EditMode 17/17</span><small>단일 메시를 런타임에 차체와 네 바퀴로 분리 · 이동 거리와 반지름으로 회전</small></div>
-        <div class="case"><b>마차·수레 탑승 이동</b><span class="metric">20Hz 동기화</span><small>높은 곳에서 올라탄 플레이어만 발밑 수레를 따라감 · 왕 머리를 밟으면 기분 추가 차감</small></div>
-        <div class="case"><b>수레 업그레이드 마트</b><span class="metric">3상품 × 2단계</span><small>부품을 들고 수레에 부착할 때만 결제 · 서버가 거리·잔액·단계 검사</small></div>
+        <div class="case"><b>세션 종료 후 검은 화면</b><span class="metric">시나리오 11개</span><small>방장이 나가면 화면이 검게 남고 메뉴가 잠기던 문제 · 사라지는 HUD 대신 Bootstrap에 상주하는 SceneFlowManager가 메인 메뉴 복귀 담당 · 실제 2인 실행 11개 시나리오, 자동 검사 19개 통과</small></div>
+        <div class="case"><b>테스트마다 쌓이는 폰트 변경</b><span class="metric">24만 줄 → 0</span><small>기능 커밋 4건에 섞이던 폰트 에셋 변경 약 24만 줄을 0건으로 · 플레이 전 깨끗한 폰트 스냅숏 보관 → 종료 시 복원·ClearDirty → 저장 목록 제외 · MPPM과 비정상 종료 뒤 정리까지 대응</small></div>
+        <div class="case"><b>베타 피드백 반영</b><span class="metric">12 → 47%</span><small>1인 플레이 스테이지 1 클리어율, 1차(9.17) → 2차 배포(9.23) · 스테이지 2는 12 → 30%, 스테이지 3은 0 → 25% · 처형 불쾌함·대쉬 조작감 개선, 채집 이펙트·1인 플레이 봇 추가 · 1차 배포 177명 참가, 97판</small></div>
       </div>
     </div>
   </article>
