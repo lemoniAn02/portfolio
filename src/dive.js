@@ -2,7 +2,7 @@ import { clamp, ss } from './math.js';
 import { stationById } from './stations.js';
 
 export const SEA_LEVEL = 1.4;
-export const IMMERSION_DEPTH = 3.4;
+export const IMMERSION_DEPTH = 18;
 export const RAFT_EYE_HEIGHT = 3.1;
 export const RAFT_DEPARTURE = 0.793;
 export const RAFT_LANDING = 0.838;
@@ -56,9 +56,17 @@ export function landingProfile(progress) {
   return ss(0.808, 0.824, progress) * (1 - ss(0.848, 0.87, progress));
 }
 
+// The way down is drawn out; the way back up stays short so the camera surfaces before the raft leaves.
 export function diveProfile(progress) {
-  const distance = Math.abs(progress - diveStop);
-  return 1 - ss(0.006, 0.023, distance);
+  const distance = progress - diveStop;
+  return 1 - (distance < 0 ? ss(0.006, 0.034, -distance) : ss(0.006, 0.023, distance));
+}
+
+// Peaks halfway down the plunge; zero at the bottom and on the way back up.
+export function descentProfile(progress) {
+  if (progress >= diveStop) return 0;
+  const dive = diveProfile(progress);
+  return 4 * dive * (1 - dive);
 }
 
 export function moveAlongJourney(progress, delta) {

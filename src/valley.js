@@ -8,6 +8,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import {
   OCEAN_EXTENSION,
   SEA_LEVEL,
+  descentProfile,
   diveProfile,
   landingProfile,
   oceanProfile,
@@ -1334,7 +1335,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
   scene.add(wisp);
 
   const diveAnchor = stationPos(ST('immersed') + 0.014, 1, 0.9);
-  hot('immersed', diveAnchor.x, SEA_LEVEL - 0.85, diveAnchor.z);
+  hot('immersed', diveAnchor.x, SEA_LEVEL - IMMERSION_DEPTH - 3, diveAnchor.z);
 
   /* ───────────────────────── post ───────────────────────── */
   const composer = new EffectComposer(
@@ -1407,7 +1408,10 @@ export function createValley(container, { isMobile, reduceMotion }) {
     pathXZ.getTangentAt(progress, _s1);
     if (ocean > 0) {
       oceanLook.copy(_p).addScaledVector(_s1, 18);
-      oceanLook.y = seaHeight - (portrait ? 3.35 : 2.2) - 1.2 * dive;
+      // The gaze tips down into the water during the plunge and settles below eye level at the bottom.
+      const surfaceDrop = portrait ? 3.35 : 2.2;
+      const drop = surfaceDrop + ((portrait ? 5 : 4) - surfaceDrop) * dive + 8 * descentProfile(progress);
+      oceanLook.y = seaHeight - (RAFT_EYE_HEIGHT + IMMERSION_DEPTH) * dive - drop;
       _l.lerp(oceanLook, ocean);
     }
 
@@ -1473,6 +1477,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
       time,
       pixelRatio: PR,
       atmosphere: scene.fog,
+      eye: camera.position,
     });
     seaLife.update(progress, time, speed, openId === 'immersed');
     pointUniforms.uFogD.value = scene.fog.density;
