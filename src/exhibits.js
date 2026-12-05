@@ -93,7 +93,7 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
   });
   addEventListener('pointerdown', (event) => {
     if (lightbox.open) return;
-    if (!event.target.closest('.panel, .hot, header, .trail, .corner')) closeExhibit();
+    if (!event.target.closest('.panel, .hot, header, .trail, .corner, .detail-ui')) closeExhibit();
   });
 
   function update(progress, openId, camera, submerged) {
