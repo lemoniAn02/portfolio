@@ -140,24 +140,24 @@
     <div class="eyebrow"><i></i><span>Project 1 · 와이어 협곡</span></div>
     <img class="brand" src="img/roady-logo.png" alt="">
     <h2>ROADY 로디</h2>
-    <div class="sub">2026.07 – 08 · 4주 · Frontend 핵심 개발 · 관제 UX 설계</div>
+    <div class="sub">2026.07 – 08 · 6인 팀 · 웹 FE · 브랜딩 · UI/UX</div>
     <div class="gallery"><button type="button"><img src="img/roady-robot-2.jpg" alt="점자블록 파손을 탐지하는 로디 로봇" loading="lazy" decoding="async"></button><button type="button"><img src="img/roady-robot-1.jpg" alt="점자블록 옆을 주행하는 로디 로봇" loading="lazy" decoding="async"></button><button type="button"><img src="img/roady-2.jpg" alt="ROADY 탐지 검토 화면" loading="lazy" decoding="async"></button></div>
     <div class="cols">
       <div>
-        <p>자율주행 로봇이 점자블록을 따라 이동하며 파손 후보를 수집하고, AI가 파손 유형·심각도·보수 우선순위를 분석하는 AIoT 관제 서비스. 관리자는 지도와 목록에서 탐지를 검토하고, 보수 요청부터 완료 보고까지 한 흐름으로 관리합니다.</p>
+        <p>자율주행 로봇과 AI가 점자블록 파손을 찾고, 관리자가 웹에서 판정부터 보수 요청·완료까지 처리하는 AIoT 관제 서비스. 로봇의 Edge AI가 파손 후보를 고르면 Server AI가 유형·심각도·우선순위를 분석합니다. 로그인부터 보수 완료까지 관리자가 쓰는 관제 웹 프론트엔드를 주도했습니다.</p>
         <ul class="bullets">
-          <li>Vue 3 + TypeScript 공통 기반, 라우팅, 인증, API 클라이언트 구성</li>
-          <li>대시보드 · 지도 기반 탐지 조회 · 사건 상세 · 보수 요청/완료 화면 개발</li>
-          <li>AI 제안과 관리자 확정값을 분리한 Human-in-the-loop 판정 흐름 설계</li>
-          <li>KRDS 기준 공통 UI와 키보드 접근성, Vitest 회귀 테스트 작성</li>
+          <li>로그인·인증, 관제 대시보드(탐지·검토·보수·운행 현황과 기간별 추이), 읍면동 필터·사건 마커·목록·상세가 연동되는 지도 기반 탐지 검토 화면 구현</li>
+          <li>AI 제안값과 관리자 확정값을 나눠 보여 주는 판정 화면, 담당자 배정과 요청서·완료 보고서 생성까지 잇는 보수 관리 화면 구현</li>
+          <li>Roady 로고와 브랜드 컬러 제작, 색상·타이포·아이콘·레이아웃 UI 스타일 가이드, KRDS 공통 UI와 키보드 접근성</li>
+          <li>현직 공무원 인터뷰·정성조사와 법령·민원 절차 리서치를 바탕으로 탐지 검토·보수 관리 UX 흐름과 와이어프레임 설계</li>
         </ul>
-        <div class="chips"><span class="chip">Vue 3</span><span class="chip">TypeScript</span><span class="chip">Pinia</span><span class="chip">Leaflet</span><span class="chip">Chart.js</span><span class="chip">Vitest</span></div>
+        <div class="chips"><span class="chip">Vue 3</span><span class="chip">TypeScript</span><span class="chip">Vite</span><span class="chip">Pinia</span><span class="chip">Leaflet</span><span class="chip">Chart.js</span><span class="chip">Vitest</span></div>
         <!-- TODO: ROADY 저장소 및 발표 자료 링크 추가 -->
       </div>
       <div class="cases">
-        <div class="case"><b>자정 전후 날짜 필터 오차</b><span class="metric">KST 고정</span><small>UTC 변환 대신 로컬 날짜 유틸 · 종료일은 다음 날 자정 · 월말·윤년 경계를 테스트로 고정</small></div>
-        <div class="case"><b>실시간 갱신 때 지도가 초기화</b><span class="metric">뷰포트 유지</span><small>최초 자동 맞춤과 열린 팝업 ID를 분리 관리 · 상세 진입은 말풍선 액션에서만</small></div>
-        <div class="case"><b>회귀 테스트</b><span class="metric">293개 통과</span><small>39개 테스트 파일 중 36개 직접 작성 · 컴포넌트·스토어·유틸·API</small></div>
+        <div class="case"><b>AI와 관리자 판단이 섞여 보임</b><span class="metric">제안·확정 분리</span><small>현직 공무원 인터뷰로 배치 수정 · ‘AI 판독’ 배지와 관리자 판정 영역 분리 · 판정 모달은 AI 제안값을 기본값으로, 조건부 UPDATE로 중복 판정 방지</small></div>
+        <div class="case"><b>상세 패널이 선택한 사건을 가림</b><span class="metric">중심 보정</span><small>패널 너비를 지도에 전달해 절반만큼 중심 보정 · 패널을 열어도 선택한 사건이 보이는 영역 한가운데에 · 자동 갱신 때도 보던 위치와 열린 말풍선 유지</small></div>
+        <div class="case"><b>실주행 피드백 반영 · 팀</b><span class="metric">33% → 93%</span><small>반복 미탐·오탐 파손 후보를 Bounding Box 정밀 검수로 개선 · 점자블록 학습 데이터 3.5만 장, Recall 0.54 → 0.86</small></div>
       </div>
     </div>
   </article>
