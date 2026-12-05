@@ -211,24 +211,25 @@
   <article class="panel wide" id="noddsay" data-station="noddsay">
     <div class="eyebrow"><i></i><span>Project 3 · 눈 내린 밤</span></div>
     <h2>노디세이</h2>
-    <div class="sub">2026.10 – 11 · Unity 클라이언트 · 6인 팀</div>
+    <div class="sub">2026.10 – 12 · 6인 팀 · Unity 클라이언트 · 레벨 디자인</div>
     <div class="gallery"><button type="button"><img src="img/noddsay-1.jpg" alt="노디세이 2대2 경기 화면" loading="lazy" decoding="async"></button><button type="button"><img src="img/noddsay-2.jpg" alt="노디세이 타이틀 아트" loading="lazy" decoding="async"></button><button type="button"><img src="img/noddsay-3.jpg" alt="노디세이 크리스마스 맵 컨셉" loading="lazy" decoding="async"></button></div>
     <div class="cols">
       <div>
-        <p>카메라 한 대로 네 사람의 동작을 인식하는 4인 모션 레이싱. 가족이나 친구 네 명이 두 팀으로 나뉘어 노를 젓고, 박자를 맞추면 가속해 먼저 집에 돌아온 팀이 이깁니다. 강·동굴 코스와 보트를 만들고, 네 명의 입력을 한 판의 경기 흐름으로 묶었습니다.</p>
+        <p>컨트롤러 없이 카메라 한 대로 네 사람의 동작을 읽어 2대2로 노를 젓는 모션 레이싱. 모여도 각자 스마트폰만 보는 가족·친구에서 출발했고, 몸으로 노를 젓고 박자를 맞추면 배가 빨라집니다. 강 맵 레벨부터 선택·튜토리얼·경기 HUD·결과 화면까지 플레이어가 보는 화면을 설계하고 구현했습니다.</p>
         <ul class="bullets">
-          <li>강·동굴 코스 ‘포세이돈의 물장난’의 급류·폭포·동굴과 복귀 지점 설계</li>
-          <li>보트의 관성·충돌·부력과 노 젓기 애니메이션 구현</li>
-          <li>MediaPipe 인식 결과를 좌석별 노에 연결, 공통 HUD·자동 출발·장애물·아이템 통합</li>
-          <li>설원 맵 ‘산타의 눈 내린 밤’ 선택과 출발 기록을 서버 카탈로그에 연결</li>
+          <li>강 맵 ‘포세이돈의 물장난’ 레벨 디자인 — 급류·폭포·동굴 코스와 통나무·악어 등 장애물 배치</li>
+          <li>캐릭터 선택(네 자리 · 8종), 강·사막·설원 섬을 3D로 미리 보는 맵 선택, 튜토리얼, 결과 화면 UI 구현</li>
+          <li>SOS · 10단계 콤보 · 역방향 입력 경고를 담은 경기 HUD와, 조명·아이템 표시를 팀 카메라별로 나눈 2팀 분할 화면 렌더링</li>
+          <li>Git Flow · MR 템플릿 · 커밋 훅으로 이슈를 자동 연결하는 Git·Jira 협업 규칙 설계</li>
+          <li>게임 시작 영상 기획, 최종 발표, 노 젓기 학습 데이터 촬영</li>
         </ul>
-        <div class="chips"><span class="chip">Unity 6</span><span class="chip">URP</span><span class="chip">Input System</span><span class="chip">MediaPipe 연동</span></div>
+        <div class="chips"><span class="chip">Unity 6</span><span class="chip">C#</span><span class="chip">URP</span><span class="chip">uGUI</span><span class="chip">TextMeshPro</span><span class="chip">MediaPipe BlazePose</span></div>
         <!-- TODO: 노디세이 발표 자료, 플레이 영상, 저장소 링크 추가 -->
       </div>
       <div class="cases">
-        <div class="case"><b>급류 오르막 부력</b><span class="metric">0.6m → 0.12m</span><small>수면과의 상대 수직 속도로 부력 보정 · 최대 잠김 깊이, Unity Play 검사 84개 통과</small></div>
-        <div class="case"><b>제품 씬 통합</b><span class="metric">3회 연속 경기</span><small>진입·UI·경기 씬의 책임을 나누고 추가 로드로 HUD 공유 · 재시작·결과·씬 정리 검증</small></div>
-        <div class="case"><b>악어 탈출 판정</b><span class="metric">3회 → 1회</span><small>박수 순번이 갱신될 때만 응답 인정 · 동작 1회당 응답 1회, 팀별 격리 확인</small></div>
+        <div class="case"><b>분할 화면에 상대 팀 상태가 섞임</b><span class="metric">검사 24개</span><small>URP 렌더 훅에서 그리기 직전 팀 기준 상태를 적용한 뒤 복원 · 동굴 분위기·아이템 표시는 카메라별로 독립, 판정은 공유 · 회귀 검사 24개 통과</small></div>
+        <div class="case"><b>숙이면 뒷사람을 추적 · 팀</b><span class="metric">52% → 96%</span><small>숙임 조기 감지 → 숙이는 동안 분석 영역 고정 → 위쪽 37.5% 마스킹 · 뒷사람이 서 있을 때 인식률</small></div>
+        <div class="case"><b>오프라인 베타 3일</b><span class="metric">33판 · 52명</span><small>10,525회 노 젓기 · 가드레일·방향 화살표 코스 안내, 큰 동작 그림·경고 배너, 팀 탈출 X 판정 시간 2초 → 4초 (v2.0.0)</small></div>
       </div>
     </div>
   </article>
