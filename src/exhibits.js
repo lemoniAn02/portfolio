@@ -72,6 +72,8 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
     heroOpacity = -1;
   let shownHotspot, hotspotBounds, hotspotSize;
   let ready = false;
+  let dotCenters = trailButtons.map(() => 0);
+  new ResizeObserver(measureTrail).observe(trail);
   const projected = anchors[0]?.pos.clone();
   const invalidateHotspotBounds = () => {
     hotspotBounds = null;
@@ -138,18 +140,37 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
         nearest = station.id;
         nearestDistance = distance;
       }
-      button.classList.toggle('passed', station.t < progress - 0.08);
+      button.classList.toggle('passed', station.t < progress + 0.004);
     }
     if (nearest !== activeId) {
       activeId = nearest;
       for (const { button, station } of trailButtons) setActive(button, station.id === activeId);
       for (const link of navLinks) setActive(link, link.dataset.go === activeId);
     }
-    const width = (progress * 100).toFixed(1) + '%';
+    const width = trailFillWidth(progress).toFixed(1) + 'px';
     if (width !== previousWidth) {
       fill.style.width = width;
       previousWidth = width;
     }
+  }
+
+  // The fill follows the dots, not raw progress: labels differ in width, so the dots are unevenly spaced.
+  function measureTrail() {
+    dotCenters = trailButtons.map(({ button }) => button.offsetLeft + button.offsetWidth / 2);
+    const bar = fill.parentElement;
+    bar.style.left = dotCenters[0] + 'px';
+    bar.style.width = dotCenters.at(-1) - dotCenters[0] + 'px';
+    previousWidth = null;
+  }
+
+  function trailFillWidth(progress) {
+    const last = trailButtons.length - 1;
+    let i = 0;
+    while (i < last - 1 && progress > trailButtons[i + 1].station.t) i++;
+    const from = trailButtons[i].station.t;
+    const to = trailButtons[i + 1].station.t;
+    const along = Math.min(1, Math.max(0, (progress - from) / (to - from)));
+    return dotCenters[i] + (dotCenters[i + 1] - dotCenters[i]) * along - dotCenters[0];
   }
 
   function updateHotspot(progress, openId, camera) {
