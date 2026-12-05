@@ -211,20 +211,34 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
     }
     hotspotSize ??= { width: button.offsetWidth, height: button.offsetHeight };
     projected.copy(anchor.pos).project(camera);
-    const x = Math.round(((projected.x + 1) * innerWidth) / 2 - hotspotBounds.left);
-    const y = Math.round(((1 - projected.y) * innerHeight) / 2 - hotspotBounds.top);
+    let x = ((projected.x + 1) * innerWidth) / 2 - hotspotBounds.left;
+    let y = ((1 - projected.y) * innerHeight) / 2 - hotspotBounds.top;
+    const halfWidth = hotspotSize.width / 2;
+    const halfHeight = hotspotSize.height / 2;
+    const centerX = hotspotBounds.width / 2;
+    const centerY = hotspotBounds.height / 2;
+    const reachX = Math.max(1, centerX - halfWidth);
+    const reachY = Math.max(1, centerY - halfHeight);
+    const behind = projected.z > 1;
     const nearObject =
-      projected.z >= -1 &&
-      projected.z <= 1 &&
-      x >= hotspotSize.width / 2 &&
-      x <= hotspotBounds.width - hotspotSize.width / 2 &&
-      y >= hotspotSize.height / 2 &&
-      y <= hotspotBounds.height - hotspotSize.height / 2;
-    button.classList.toggle('on-object', nearObject);
-    if (nearObject) {
-      button.style.setProperty('--hot-x', x + 'px');
-      button.style.setProperty('--hot-y', y + 'px');
+      !behind && projected.z >= -1 && Math.abs(x - centerX) <= reachX && Math.abs(y - centerY) <= reachY;
+    let pointsRight = false;
+    if (!nearObject) {
+      // Hang on the screen edge toward the exhibit. Behind the camera the projection is mirrored,
+      // so flip the side and hold the button along the bottom edge.
+      let dx = behind ? centerX - x : x - centerX;
+      let dy = behind ? Math.max(Math.abs(y - centerY), reachY) : y - centerY;
+      const scale = Math.min(reachX / Math.max(Math.abs(dx), 0.001), reachY / Math.max(Math.abs(dy), 0.001));
+      x = centerX + dx * scale;
+      y = centerY + dy * scale;
+      pointsRight = dx > 0;
+      button.style.setProperty('--hot-angle', Math.round((Math.atan2(dy, dx) * 180) / Math.PI) + 'deg');
     }
+    button.classList.toggle('on-object', nearObject);
+    button.classList.toggle('off-screen', !nearObject);
+    button.classList.toggle('to-right', pointsRight);
+    button.style.setProperty('--hot-x', Math.round(x) + 'px');
+    button.style.setProperty('--hot-y', Math.round(y) + 'px');
   }
 
   return {

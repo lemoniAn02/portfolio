@@ -90,7 +90,11 @@ h1{font:400 calc(158*var(--u))/.92 var(--font-display);letter-spacing:-.012em;wh
 .hint{margin-top:calc(18*var(--u));font-size:calc(12.5*var(--u));letter-spacing:.06em;color:var(--cream-dim)}
 .hots{position:absolute;inset:max(76px,calc(62px + env(safe-area-inset-top,0px))) max(48px,env(safe-area-inset-right,0px)) max(96px,calc(76px + env(safe-area-inset-bottom,0px))) max(48px,env(safe-area-inset-left,0px));pointer-events:none}
 .hot{position:absolute;left:50%;top:74%;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;gap:9px;min-height:44px;width:max-content;max-width:100%;padding:7px 15px;border:1px solid rgba(245,239,226,.48);border-radius:99px;background:rgba(12,17,34,.89);box-shadow:0 4px 22px rgba(4,8,17,.35);color:var(--cream);font-size:max(14px,calc(14*var(--u)));letter-spacing:.03em;font-weight:600;line-height:1.2}
-.hot.on-object{left:var(--hot-x);top:var(--hot-y)}
+.hot.on-object,.hot.off-screen{left:var(--hot-x);top:var(--hot-y)}
+.hot.off-screen{transition:left .3s ease,top .3s ease}
+.hot.to-right i{order:1}
+/* off-screen exhibit: the button hangs on the screen edge and its marker becomes an arrow pointing at it */
+.hot.off-screen i{width:11px;height:11px;margin:0 1px;border-radius:0;box-shadow:none;clip-path:polygon(0 0,100% 50%,0 100%);transform:rotate(var(--hot-angle,90deg))}
 .hot[data-go="immersed"]{top:84%}
 .hot i{flex:none;width:9px;height:9px;margin:0 2px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(191,200,255,.25),0 0 12px rgba(191,200,255,.45)}
 .hot:hover,.hot:focus-visible{background:var(--cream);color:var(--ink)}
@@ -145,12 +149,12 @@ h1{font:400 calc(158*var(--u))/.92 var(--font-display);letter-spacing:-.012em;wh
 .loader span{width:calc(9*var(--u));height:calc(9*var(--u));min-width:6px;min-height:6px;border-radius:50%;background:var(--cream);animation:pulse 1.2s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(.4);opacity:.4}}
 a:focus-visible,button:focus-visible{outline:2px solid var(--cream);outline-offset:3px}
+.trail button:focus-visible{outline:none}
+.trail button:focus-visible i{outline:2px solid var(--cream);outline-offset:3px}
 
 /* Static exhibits are available before the 3D scene starts and if it fails. */
 body:not(.explore) .ui{position:static;height:100%;overflow:auto;opacity:1;pointer-events:auto;padding-bottom:40px;scroll-padding-top:80px}
 body:not(.explore) header{position:sticky;top:0;background:#0a0b16;z-index:1;padding-bottom:16px}
-.trail button:focus-visible{outline:none}
-.trail button:focus-visible i{outline:2px solid var(--cream);outline-offset:3px}
 body:not(.explore) .hero{position:static;transform:none;padding:44px 20px 20px}
 body:not(.explore) .panel{position:relative;inset:auto;transform:none;opacity:1;margin:24px auto;width:min(100% - 32px,840px);max-height:none}
 body:not(.explore) .trail,body:not(.explore) .corner,body:not(.explore) .hint{display:none}
