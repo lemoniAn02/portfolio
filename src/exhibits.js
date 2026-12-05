@@ -55,7 +55,7 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
     .filter((anchor) => document.getElementById(anchor.id))
     .map((anchor) => {
       const station = stationById[anchor.id];
-      const button = createLabelButton(station.landmark + ' · ' + station.label);
+      const button = createLabelButton(station.button ?? station.landmark + ' · ' + station.label);
       button.className = 'hot';
       button.dataset.go = station.id;
       button.setAttribute('aria-controls', station.id);
@@ -93,7 +93,7 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
   });
   addEventListener('pointerdown', (event) => {
     if (lightbox.open) return;
-    if (!event.target.closest('.panel, .hot, header, .trail, .corner')) closeExhibit();
+    if (!event.target.closest('.panel, .hot, header, .trail, .corner, .detail-ui')) closeExhibit();
   });
 
   function update(progress, openId, camera, submerged) {
