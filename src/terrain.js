@@ -87,7 +87,7 @@ function terrainH(x, z, np) {
   h -= w.r * (1 - ss(0, 9, d)) * 3.0; // river channel
   const flat = 1 - ss(2, 8, d);
   h = lerp(h, fy - w.r * 3.0, flat * 0.85); // keep the walkway level
-  const seabed = SEA_LEVEL - 24 + (n1 - 0.5) * 7 + (n2 - 0.5) * 2;
+  const seabed = SEA_LEVEL - 30 + (n1 - 0.5) * 7 + (n2 - 0.5) * 2;
   h = lerp(h, seabed, oceanProfile(p));
   const shore = landingProfile(p) * (1 - ss(6, 24, d));
   const landingHeight = lerp(SEA_LEVEL - 2.1, fy - 0.25, ss(0.825, 0.867, p));
