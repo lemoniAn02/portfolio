@@ -3,6 +3,7 @@ import { stationById } from './stations.js';
 import { createExhibitUI, initGallery } from './exhibits.js';
 import { createAmbientSound } from './audio.js';
 import { moveAlongJourney } from './dive.js';
+import { createProjectDetail } from './detail.js';
 
 const KEY_STEPS = new Map([
   ['ArrowDown', 0.04],
@@ -65,6 +66,7 @@ async function startJourney() {
   let speedS = 0,
     disperse = 0;
   const ui = createExhibitUI(valley.anchors, goTo, closeExhibit);
+  const detail = createProjectDetail({ navigate: goTo, anchors: valley.anchors, camera: valley.camera });
   const dialog = document.getElementById('lightbox');
   const go = document.getElementById('go');
 
@@ -115,7 +117,7 @@ async function startJourney() {
   addEventListener(
     'wheel',
     (event) => {
-      if (dialog.open || event.ctrlKey || isPanelScroll(event.target)) return;
+      if (detail.modal || dialog.open || event.ctrlKey || isPanelScroll(event.target)) return;
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
       move(event.deltaY * unit * SCROLL_STEP);
     },
@@ -127,7 +129,9 @@ async function startJourney() {
     (event) => {
       const touch = event.touches[0];
       touchId =
-        event.touches.length === 1 && !dialog.open && !isPanelScroll(event.target) ? touch.identifier : null;
+        event.touches.length === 1 && !detail.modal && !dialog.open && !isPanelScroll(event.target)
+          ? touch.identifier
+          : null;
       touchY = touch?.clientY;
     },
     { passive: true },
@@ -150,6 +154,10 @@ async function startJourney() {
 
   addEventListener('keydown', (event) => {
     if (dialog.open || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (detail.modal) {
+      if (event.key === 'Escape') detail.closePortal();
+      return;
+    }
     if (event.key === 'Escape' && openId) {
       closeExhibit();
       return;
@@ -170,6 +178,7 @@ async function startJourney() {
   document.body.classList.add('explore');
   loader.hidden = false;
   goTo(location.hash.slice(1), false);
+  detail.restore();
   if (reduceMotion) progress = target;
 
   const started = performance.now();
@@ -186,6 +195,11 @@ async function startJourney() {
     if (openId) {
       const station = stationById[openId];
       if (Math.abs(target - station.t) > (station.reach ?? EXHIBIT_CLOSE_DISTANCE)) closeExhibit();
+    }
+    // The portal hides the whole valley, so there is nothing to draw until it closes.
+    if (detail.covering) {
+      requestAnimationFrame(frame);
+      return;
     }
     const submerged = valley.render({
       progress,
