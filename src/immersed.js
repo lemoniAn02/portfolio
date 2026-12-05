@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { RAFT_DEPARTURE, RAFT_LANDING, SEA_LEVEL } from './dive.js';
+import { IMMERSION_DEPTH, RAFT_DEPARTURE, RAFT_LANDING, SEA_LEVEL } from './dive.js';
 import { clamp } from './math.js';
 import { stationById } from './stations.js';
 import { createWhale } from './whale.js';
@@ -77,14 +77,17 @@ export function createImmersedSea(
     }),
   );
 
-  const moteCount = isMobile ? 32 : 66;
+  // Motes fill a box that wraps around the camera, so the water is evenly dusted all the way down
+  // and the drift past the camera shows how fast it is sinking.
+  const moteBox = new THREE.Vector3(52, 40, 52);
+  const moteCount = isMobile ? 280 : 600;
   const positions = new Float32Array(moteCount * 3);
   const phases = new Float32Array(moteCount);
   for (let i = 0; i < moteCount; i++) {
-    // A fixed sequence keeps this patch of water consistent on each visit.
-    positions[i * 3] = center.x + (fract(i * 0.618) - 0.5) * 56;
-    positions[i * 3 + 1] = SEA_LEVEL - 0.35 - fract(i * 0.754) * 6.5;
-    positions[i * 3 + 2] = center.z - 16 + (fract(i * 0.491) - 0.5) * 105;
+    // A fixed sequence keeps the water consistent on each visit.
+    positions[i * 3] = fract(i * 0.618) * moteBox.x;
+    positions[i * 3 + 1] = fract(i * 0.754) * moteBox.y;
+    positions[i * 3 + 2] = fract(i * 0.491) * moteBox.z;
     phases[i] = fract(i * 0.414);
   }
   const moteGeometry = new THREE.BufferGeometry();
@@ -95,18 +98,27 @@ export function createImmersedSea(
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
-      uniforms: { uTime: { value: 0 }, uDepth: { value: 0 }, uPixelRatio: { value: 1 } },
+      uniforms: {
+        uTime: { value: 0 },
+        uDepth: { value: 0 },
+        uPixelRatio: { value: 1 },
+        uBox: { value: moteBox },
+        uEye: { value: new THREE.Vector3() },
+        uSurface: { value: SEA_LEVEL },
+      },
       vertexShader: `
         attribute float aPhase;
-        uniform float uTime, uDepth, uPixelRatio;
+        uniform float uTime, uDepth, uPixelRatio, uSurface;
+        uniform vec3 uBox, uEye;
         varying float vAlpha;
         void main() {
-          vec3 p = position;
+          vec3 p = mod(position - uEye + uBox * .5, uBox) - uBox * .5 + uEye;
           p.x += sin(aPhase * 19. + uTime * .34) * .34;
           p.y += sin(aPhase * 25. + uTime * .2) * .25;
-          vec4 view = modelViewMatrix * vec4(p, 1.);
+          vec4 view = viewMatrix * vec4(p, 1.);
           float depth = max(.5, -view.z);
           vAlpha = uDepth * (.25 + aPhase * .26) * smoothstep(1., 3., depth) * (1. - smoothstep(8., 26., depth));
+          vAlpha *= smoothstep(.3, 1.2, uSurface - p.y);
           gl_PointSize = clamp((18. + aPhase * 14.) / depth, 1.0, 5.0) * uPixelRatio;
           gl_Position = projectionMatrix * view;
         }`,
@@ -118,6 +130,7 @@ export function createImmersedSea(
         }`,
     }),
   );
+  motes.frustumCulled = false;
   const group = new THREE.Group();
   group.add(surface, motes);
   group.visible = false;
@@ -125,7 +138,7 @@ export function createImmersedSea(
   return {
     group,
     fog,
-    update({ nearby, depth, ocean, time, pixelRatio, atmosphere }) {
+    update({ nearby, depth, ocean, time, pixelRatio, atmosphere, eye }) {
       group.visible = nearby;
       if (!nearby) return;
       motes.visible = depth > 0;
@@ -135,6 +148,7 @@ export function createImmersedSea(
       surface.material.uniforms.uMistDensity.value = atmosphere.density;
       motes.material.uniforms.uTime.value = surface.material.uniforms.uTime.value;
       motes.material.uniforms.uDepth.value = depth;
+      motes.material.uniforms.uEye.value.copy(eye);
       motes.material.uniforms.uPixelRatio.value = pixelRatio;
     },
   };
@@ -204,7 +218,8 @@ export function createSeaLife(path, loadModel, { isMobile, reduceMotion }) {
       const sailing = route > RAFT_DEPARTURE && route < RAFT_LANDING;
       wake.material.opacity = sailing ? Math.min(speed * 3.8, 0.46) : 0;
 
-      const watching = progress > stationById.immersed.t - 0.016 && progress < RAFT_LANDING;
+      // The whale is already there on the way down, so it comes into view below the camera.
+      const watching = progress > stationById.immersed.t - 0.03 && progress < RAFT_LANDING;
       if (!watching) enteredAt = null;
       else if (enteredAt === null || exhibitOpen) enteredAt = time;
       whale.body.visible = watching;
@@ -216,7 +231,7 @@ export function createSeaLife(path, loadModel, { isMobile, reduceMotion }) {
         .copy(whaleCenter)
         .addScaledVector(right, (isMobile ? 5.7 : 7) - 26 * Math.sin(sweep))
         .addScaledVector(forward, (isMobile ? 37 : 24) + 9 * (1 - Math.cos(sweep)) - 14 * Math.sin(sweep));
-      whale.body.position.y = SEA_LEVEL - 5.35 + 0.63 * Math.sin(0.7 + age * 0.25);
+      whale.body.position.y = SEA_LEVEL - IMMERSION_DEPTH - 3.6 + 0.63 * Math.sin(0.7 + age * 0.25);
       heading
         .copy(right)
         .multiplyScalar(-26 * Math.cos(sweep))

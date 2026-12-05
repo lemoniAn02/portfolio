@@ -72,6 +72,8 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
     heroOpacity = -1;
   let shownHotspot, hotspotBounds, hotspotSize;
   let ready = false;
+  let dotCenters = trailButtons.map(() => 0);
+  new ResizeObserver(measureTrail).observe(trail);
   const projected = anchors[0]?.pos.clone();
   const invalidateHotspotBounds = () => {
     hotspotBounds = null;
@@ -138,18 +140,37 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
         nearest = station.id;
         nearestDistance = distance;
       }
-      button.classList.toggle('passed', station.t < progress - 0.08);
+      button.classList.toggle('passed', station.t < progress + 0.004);
     }
     if (nearest !== activeId) {
       activeId = nearest;
       for (const { button, station } of trailButtons) setActive(button, station.id === activeId);
       for (const link of navLinks) setActive(link, link.dataset.go === activeId);
     }
-    const width = (progress * 100).toFixed(1) + '%';
+    const width = trailFillWidth(progress).toFixed(1) + 'px';
     if (width !== previousWidth) {
       fill.style.width = width;
       previousWidth = width;
     }
+  }
+
+  // The fill follows the dots, not raw progress: labels differ in width, so the dots are unevenly spaced.
+  function measureTrail() {
+    dotCenters = trailButtons.map(({ button }) => button.offsetLeft + button.offsetWidth / 2);
+    const bar = fill.parentElement;
+    bar.style.left = dotCenters[0] + 'px';
+    bar.style.width = dotCenters.at(-1) - dotCenters[0] + 'px';
+    previousWidth = null;
+  }
+
+  function trailFillWidth(progress) {
+    const last = trailButtons.length - 1;
+    let i = 0;
+    while (i < last - 1 && progress > trailButtons[i + 1].station.t) i++;
+    const from = trailButtons[i].station.t;
+    const to = trailButtons[i + 1].station.t;
+    const along = Math.min(1, Math.max(0, (progress - from) / (to - from)));
+    return dotCenters[i] + (dotCenters[i + 1] - dotCenters[i]) * along - dotCenters[0];
   }
 
   function updateHotspot(progress, openId, camera) {
@@ -190,20 +211,34 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
     }
     hotspotSize ??= { width: button.offsetWidth, height: button.offsetHeight };
     projected.copy(anchor.pos).project(camera);
-    const x = Math.round(((projected.x + 1) * innerWidth) / 2 - hotspotBounds.left);
-    const y = Math.round(((1 - projected.y) * innerHeight) / 2 - hotspotBounds.top);
+    let x = ((projected.x + 1) * innerWidth) / 2 - hotspotBounds.left;
+    let y = ((1 - projected.y) * innerHeight) / 2 - hotspotBounds.top;
+    const halfWidth = hotspotSize.width / 2;
+    const halfHeight = hotspotSize.height / 2;
+    const centerX = hotspotBounds.width / 2;
+    const centerY = hotspotBounds.height / 2;
+    const reachX = Math.max(1, centerX - halfWidth);
+    const reachY = Math.max(1, centerY - halfHeight);
+    const behind = projected.z > 1;
     const nearObject =
-      projected.z >= -1 &&
-      projected.z <= 1 &&
-      x >= hotspotSize.width / 2 &&
-      x <= hotspotBounds.width - hotspotSize.width / 2 &&
-      y >= hotspotSize.height / 2 &&
-      y <= hotspotBounds.height - hotspotSize.height / 2;
-    button.classList.toggle('on-object', nearObject);
-    if (nearObject) {
-      button.style.setProperty('--hot-x', x + 'px');
-      button.style.setProperty('--hot-y', y + 'px');
+      !behind && projected.z >= -1 && Math.abs(x - centerX) <= reachX && Math.abs(y - centerY) <= reachY;
+    let pointsRight = false;
+    if (!nearObject) {
+      // Hang on the screen edge toward the exhibit. Behind the camera the projection is mirrored,
+      // so flip the side and hold the button along the bottom edge.
+      let dx = behind ? centerX - x : x - centerX;
+      let dy = behind ? Math.max(Math.abs(y - centerY), reachY) : y - centerY;
+      const scale = Math.min(reachX / Math.max(Math.abs(dx), 0.001), reachY / Math.max(Math.abs(dy), 0.001));
+      x = centerX + dx * scale;
+      y = centerY + dy * scale;
+      pointsRight = dx > 0;
+      button.style.setProperty('--hot-angle', Math.round((Math.atan2(dy, dx) * 180) / Math.PI) + 'deg');
     }
+    button.classList.toggle('on-object', nearObject);
+    button.classList.toggle('off-screen', !nearObject);
+    button.classList.toggle('to-right', pointsRight);
+    button.style.setProperty('--hot-x', Math.round(x) + 'px');
+    button.style.setProperty('--hot-y', Math.round(y) + 'px');
   }
 
   return {

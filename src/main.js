@@ -15,6 +15,9 @@ const KEY_STEPS = new Map([
 ]);
 const SCROLL_STEP = 0.00016;
 const EXHIBIT_CLOSE_DISTANCE = 0.11;
+// Scrolling on with an exhibit open closes it after about two wheel notches,
+// so the next stop is met with its own marker instead of sliding by behind the panel.
+const EXHIBIT_SCROLL_AWAY = 0.035;
 const ASSET_WAIT_MS = 12000;
 
 initGallery();
@@ -53,7 +56,8 @@ async function startJourney() {
 
   let progress = 0,
     target = 0,
-    openId = null;
+    openId = null,
+    scrolledSinceOpen = 0;
   let mouse = null,
     touchY = null,
     touchId = null,
@@ -76,11 +80,15 @@ async function startJourney() {
     if (!Object.hasOwn(stationById, id)) return;
     target = stationById[id].t;
     openId = id === 'hero' ? null : id;
+    scrolledSinceOpen = 0;
     if (updateHash && location.hash !== '#' + id) history.replaceState(null, '', '#' + id);
   }
 
   function move(delta) {
     target = moveAlongJourney(target, delta);
+    if (!openId) return;
+    scrolledSinceOpen += Math.abs(delta);
+    if (scrolledSinceOpen > EXHIBIT_SCROLL_AWAY) closeExhibit();
   }
 
   function isPanelScroll(element) {

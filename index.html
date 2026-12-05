@@ -83,7 +83,7 @@
       <li>
         <time class="when" datetime="2026">2026</time>
         <b>특화 프로젝트 우수상 <span class="award-rank">(1등)</span></b>
-        <small>삼성청년 SW·AI 아카데미 · 왕의 행차</small>
+        <small>삼성청년 SW·AI 아카데미 · 킹스퍼레이드</small>
       </li>
       <li>
         <time class="when" datetime="2026">2026</time>
@@ -140,51 +140,52 @@
     <div class="eyebrow"><i></i><span>Project 1 · 와이어 협곡</span></div>
     <img class="brand" src="img/roady-logo.png" alt="">
     <h2>ROADY 로디</h2>
-    <div class="sub">2026.07 – 08 · 4주 · Frontend 핵심 개발 · 관제 UX 설계</div>
+    <div class="sub">2026.07 – 08 · 6인 팀 · 웹 FE · 브랜딩 · UI/UX</div>
     <div class="gallery"><button type="button"><img src="img/roady-robot-2.jpg" alt="점자블록 파손을 탐지하는 로디 로봇" loading="lazy" decoding="async"></button><button type="button"><img src="img/roady-robot-1.jpg" alt="점자블록 옆을 주행하는 로디 로봇" loading="lazy" decoding="async"></button><button type="button"><img src="img/roady-2.jpg" alt="ROADY 탐지 검토 화면" loading="lazy" decoding="async"></button></div>
     <div class="cols">
       <div>
-        <p>자율주행 로봇이 점자블록을 따라 이동하며 파손 후보를 수집하고, AI가 파손 유형·심각도·보수 우선순위를 분석하는 AIoT 관제 서비스. 관리자는 지도와 목록에서 탐지를 검토하고, 보수 요청부터 완료 보고까지 한 흐름으로 관리합니다.</p>
+        <p>자율주행 로봇과 AI가 점자블록 파손을 찾고, 관리자가 웹에서 판정부터 보수 요청·완료까지 처리하는 AIoT 관제 서비스. 로봇의 Edge AI가 파손 후보를 고르면 Server AI가 유형·심각도·우선순위를 분석합니다. 로그인부터 보수 완료까지 관리자가 쓰는 관제 웹 프론트엔드를 주도했습니다.</p>
         <ul class="bullets">
-          <li>Vue 3 + TypeScript 공통 기반, 라우팅, 인증, API 클라이언트 구성</li>
-          <li>대시보드 · 지도 기반 탐지 조회 · 사건 상세 · 보수 요청/완료 화면 개발</li>
-          <li>AI 제안과 관리자 확정값을 분리한 Human-in-the-loop 판정 흐름 설계</li>
-          <li>KRDS 기준 공통 UI와 키보드 접근성, Vitest 회귀 테스트 작성</li>
+          <li>로그인·인증, 관제 대시보드(탐지·검토·보수·운행 현황과 기간별 추이), 읍면동 필터·사건 마커·목록·상세가 연동되는 지도 기반 탐지 검토 화면 구현</li>
+          <li>AI 제안값과 관리자 확정값을 나눠 보여 주는 판정 화면, 담당자 배정과 요청서·완료 보고서 생성까지 잇는 보수 관리 화면 구현</li>
+          <li>Roady 로고와 브랜드 컬러 제작, 색상·타이포·아이콘·레이아웃 UI 스타일 가이드, KRDS 공통 UI와 키보드 접근성</li>
+          <li>현직 공무원 인터뷰·정성조사와 법령·민원 절차 리서치를 바탕으로 탐지 검토·보수 관리 UX 흐름과 와이어프레임 설계</li>
         </ul>
-        <div class="chips"><span class="chip">Vue 3</span><span class="chip">TypeScript</span><span class="chip">Pinia</span><span class="chip">Leaflet</span><span class="chip">Chart.js</span><span class="chip">Vitest</span></div>
+        <div class="chips"><span class="chip">Vue 3</span><span class="chip">TypeScript</span><span class="chip">Vite</span><span class="chip">Pinia</span><span class="chip">Leaflet</span><span class="chip">Chart.js</span><span class="chip">Vitest</span></div>
         <!-- TODO: ROADY 저장소 및 발표 자료 링크 추가 -->
       </div>
       <div class="cases">
-        <div class="case"><b>자정 전후 날짜 필터 오차</b><span class="metric">KST 고정</span><small>UTC 변환 대신 로컬 날짜 유틸 · 종료일은 다음 날 자정 · 월말·윤년 경계를 테스트로 고정</small></div>
-        <div class="case"><b>실시간 갱신 때 지도가 초기화</b><span class="metric">뷰포트 유지</span><small>최초 자동 맞춤과 열린 팝업 ID를 분리 관리 · 상세 진입은 말풍선 액션에서만</small></div>
-        <div class="case"><b>회귀 테스트</b><span class="metric">293개 통과</span><small>39개 테스트 파일 중 36개 직접 작성 · 컴포넌트·스토어·유틸·API</small></div>
+        <div class="case"><b>AI와 관리자 판단이 섞여 보임</b><span class="metric">제안·확정 분리</span><small>현직 공무원 인터뷰로 배치 수정 · ‘AI 판독’ 배지와 관리자 판정 영역 분리 · 판정 모달은 AI 제안값을 기본값으로, 조건부 UPDATE로 중복 판정 방지</small></div>
+        <div class="case"><b>상세 패널이 선택한 사건을 가림</b><span class="metric">중심 보정</span><small>패널 너비를 지도에 전달해 절반만큼 중심 보정 · 패널을 열어도 선택한 사건이 보이는 영역 한가운데에 · 자동 갱신 때도 보던 위치와 열린 말풍선 유지</small></div>
+        <div class="case"><b>실주행 피드백 반영 · 팀</b><span class="metric">33% → 93%</span><small>반복 미탐·오탐 파손 후보를 Bounding Box 정밀 검수로 개선 · 점자블록 학습 데이터 3.5만 장, Recall 0.54 → 0.86</small></div>
       </div>
     </div>
   </article>
 
-  <!-- 05 사막의 행차 · 왕의 행차 -->
+  <!-- 05 사막의 행차 · 킹스퍼레이드 -->
   <article class="panel wide" id="kings" data-station="kings">
     <div class="eyebrow"><i></i><span>Project 2 · 사막의 행차</span></div>
-    <h2>왕의 행차 <small>King’s PaRaid</small></h2>
-    <div class="sub">2026.08 – 09 · Unity 클라이언트 · UI/UX · 수레·마차 시스템</div>
-    <div class="gallery"><button type="button"><img src="img/kings-1.jpg" alt="왕의 행차 컨셉 아트" loading="lazy" decoding="async"></button><button type="button"><img src="img/kings-2.jpg" alt="왕의 행차 메인 메뉴" loading="lazy" decoding="async"></button><button type="button"><img src="img/kings-3.jpg" alt="왕의 행차 다리 건설 장면" loading="lazy" decoding="async"></button></div>
+    <h2>킹스퍼레이드 <small>King’s PaRaid</small></h2>
+    <div class="sub">2026.08 – 10 · 6인 팀 · 팀장 · Unity 클라이언트 · UI/UX 아트 디렉션</div>
+    <div class="gallery"><button type="button"><img src="img/kings-1.jpg" alt="킹스퍼레이드 컨셉 아트" loading="lazy" decoding="async"></button><button type="button"><img src="img/kings-2.jpg" alt="킹스퍼레이드 메인 메뉴" loading="lazy" decoding="async"></button><button type="button"><img src="img/kings-3.jpg" alt="킹스퍼레이드 다리 건설 장면" loading="lazy" decoding="async"></button></div>
     <div class="cols">
       <div>
-        <p>1~4명의 신하가 멈추지 않는 왕의 마차 앞에서 돌·모래·나무를 캐고, 수레로 도로를 만들어 깔며 행차를 완주시키는 실시간 협동 파티 게임. Rust 전용 서버와 Netcode로 온라인과 LAN을 지원합니다.</p>
+        <p>멈추지 않는 왕의 마차 앞에서 1~4명이 함께 길을 잇는 실시간 협동 PC 게임. 돌·모래를 캐 수레에 넣어 도로를 만들고 마차 앞에 깔아 길을 잇습니다. 왕의 기분이 바닥나면 동료가 처형되고, 남은 플레이어가 소생 수레로 구출합니다. 팀장으로 시작 화면부터 결과까지 플레이어가 만나는 흐름을 설계하고 구현했습니다.</p>
         <ul class="bullets">
-          <li>대기실 · 튜토리얼 · HUD 프로필 · 정비소 HUD 등 인게임 UI 전반</li>
-          <li>커스터마이징 상점(54종)과 수레 업그레이드 마트 구현</li>
-          <li>수레 도로 제작 연출, 후속 수레 바퀴 회전, 마차·수레 탑승 이동</li>
-          <li>음성 채팅 상태 UI와 대기실 시스템 채팅 알림</li>
+          <li>시작 화면 · 방 만들기·참가(6자리 코드) · 대기방 · 인게임 HUD · 정비소로 이어지는 화면 흐름과 UI 구현</li>
+          <li>팀 공용 재화로 수레를 강화하는 정비소와 캐릭터 꾸미기 상점 UI 구현</li>
+          <li>첫 실행 튜토리얼, 1인 플레이 안내서, 조준 대상에 맞춘 키 안내, 처형·소생 상태 표시</li>
+          <li>브랜드·무드·캐릭터 규칙을 정리한 아트 디렉션 가이드, 해상도 기준과 Pretendard TMP 타이포그래피 시스템</li>
+          <li>Unity 씬·스크립트 폴더 규약 문서화, KPT 기반 일일회고 운영</li>
         </ul>
-        <div class="chips"><span class="chip">Unity 6</span><span class="chip">Netcode for GameObjects</span><span class="chip">uGUI</span><span class="chip">Input System</span><span class="chip">WebRTC</span></div>
+        <div class="chips"><span class="chip">Unity 6</span><span class="chip">C#</span><span class="chip">uGUI</span><span class="chip">TextMeshPro</span><span class="chip">Netcode for GameObjects</span><span class="chip">WebRTC</span><span class="chip">Protobuf</span></div>
         <div class="links"><a href="https://j15a603.p.ssafy.io/" target="_blank" rel="noopener">다운로드 페이지 ↗</a></div>
-        <!-- TODO: 왕의 행차 저장소 링크 추가 -->
+        <!-- TODO: 킹스퍼레이드 저장소 링크 추가 -->
       </div>
       <div class="cases">
-        <div class="case"><b>후속 수레 바퀴가 돌지 않음</b><span class="metric">EditMode 17/17</span><small>단일 메시를 런타임에 차체와 네 바퀴로 분리 · 이동 거리와 반지름으로 회전</small></div>
-        <div class="case"><b>마차·수레 탑승 이동</b><span class="metric">20Hz 동기화</span><small>높은 곳에서 올라탄 플레이어만 발밑 수레를 따라감 · 왕 머리를 밟으면 기분 추가 차감</small></div>
-        <div class="case"><b>수레 업그레이드 마트</b><span class="metric">3상품 × 2단계</span><small>부품을 들고 수레에 부착할 때만 결제 · 서버가 거리·잔액·단계 검사</small></div>
+        <div class="case"><b>세션 종료 후 검은 화면</b><span class="metric">시나리오 11개</span><small>방장이 나가면 화면이 검게 남고 메뉴가 잠기던 문제 · 사라지는 HUD 대신 Bootstrap에 상주하는 SceneFlowManager가 메인 메뉴 복귀 담당 · 실제 2인 실행 11개 시나리오, 자동 검사 19개 통과</small></div>
+        <div class="case"><b>테스트마다 쌓이는 폰트 변경</b><span class="metric">24만 줄 → 0</span><small>기능 커밋 4건에 섞이던 폰트 에셋 변경 약 24만 줄을 0건으로 · 플레이 전 깨끗한 폰트 스냅숏 보관 → 종료 시 복원·ClearDirty → 저장 목록 제외 · MPPM과 비정상 종료 뒤 정리까지 대응</small></div>
+        <div class="case"><b>베타 피드백 반영</b><span class="metric">12 → 47%</span><small>1인 플레이 스테이지 1 클리어율, 1차(9.17) → 2차 배포(9.23) · 스테이지 2는 12 → 30%, 스테이지 3은 0 → 25% · 처형 불쾌함·대쉬 조작감 개선, 채집 이펙트·1인 플레이 봇 추가 · 1차 배포 177명 참가, 97판</small></div>
       </div>
     </div>
   </article>
@@ -210,24 +211,25 @@
   <article class="panel wide" id="noddsay" data-station="noddsay">
     <div class="eyebrow"><i></i><span>Project 3 · 눈 내린 밤</span></div>
     <h2>노디세이</h2>
-    <div class="sub">2026.10 – 11 · Unity 클라이언트 · 6인 팀</div>
+    <div class="sub">2026.10 – 12 · 6인 팀 · Unity 클라이언트 · 레벨 디자인</div>
     <div class="gallery"><button type="button"><img src="img/noddsay-1.jpg" alt="노디세이 2대2 경기 화면" loading="lazy" decoding="async"></button><button type="button"><img src="img/noddsay-2.jpg" alt="노디세이 타이틀 아트" loading="lazy" decoding="async"></button><button type="button"><img src="img/noddsay-3.jpg" alt="노디세이 크리스마스 맵 컨셉" loading="lazy" decoding="async"></button></div>
     <div class="cols">
       <div>
-        <p>카메라 한 대로 네 사람의 동작을 인식하는 4인 모션 레이싱. 가족이나 친구 네 명이 두 팀으로 나뉘어 노를 젓고, 박자를 맞추면 가속해 먼저 집에 돌아온 팀이 이깁니다. 강·동굴 코스와 보트를 만들고, 네 명의 입력을 한 판의 경기 흐름으로 묶었습니다.</p>
+        <p>컨트롤러 없이 카메라 한 대로 네 사람의 동작을 읽어 2대2로 노를 젓는 모션 레이싱. 모여도 각자 스마트폰만 보는 가족·친구에서 출발했고, 몸으로 노를 젓고 박자를 맞추면 배가 빨라집니다. 강 맵 레벨부터 선택·튜토리얼·경기 HUD·결과 화면까지 플레이어가 보는 화면을 설계하고 구현했습니다.</p>
         <ul class="bullets">
-          <li>강·동굴 코스 ‘포세이돈의 물장난’의 급류·폭포·동굴과 복귀 지점 설계</li>
-          <li>보트의 관성·충돌·부력과 노 젓기 애니메이션 구현</li>
-          <li>MediaPipe 인식 결과를 좌석별 노에 연결, 공통 HUD·자동 출발·장애물·아이템 통합</li>
-          <li>설원 맵 ‘산타의 눈 내린 밤’ 선택과 출발 기록을 서버 카탈로그에 연결</li>
+          <li>강 맵 ‘포세이돈의 물장난’ 레벨 디자인 — 급류·폭포·동굴 코스와 통나무·악어 등 장애물 배치</li>
+          <li>캐릭터 선택(네 자리 · 8종), 강·사막·설원 섬을 3D로 미리 보는 맵 선택, 튜토리얼, 결과 화면 UI 구현</li>
+          <li>SOS · 10단계 콤보 · 역방향 입력 경고를 담은 경기 HUD와, 조명·아이템 표시를 팀 카메라별로 나눈 2팀 분할 화면 렌더링</li>
+          <li>Git Flow · MR 템플릿 · 커밋 훅으로 이슈를 자동 연결하는 Git·Jira 협업 규칙 설계</li>
+          <li>게임 시작 영상 기획, 최종 발표, 노 젓기 학습 데이터 촬영</li>
         </ul>
-        <div class="chips"><span class="chip">Unity 6</span><span class="chip">URP</span><span class="chip">Input System</span><span class="chip">MediaPipe 연동</span></div>
+        <div class="chips"><span class="chip">Unity 6</span><span class="chip">C#</span><span class="chip">URP</span><span class="chip">uGUI</span><span class="chip">TextMeshPro</span><span class="chip">MediaPipe BlazePose</span></div>
         <!-- TODO: 노디세이 발표 자료, 플레이 영상, 저장소 링크 추가 -->
       </div>
       <div class="cases">
-        <div class="case"><b>급류 오르막 부력</b><span class="metric">0.6m → 0.12m</span><small>수면과의 상대 수직 속도로 부력 보정 · 최대 잠김 깊이, Unity Play 검사 84개 통과</small></div>
-        <div class="case"><b>제품 씬 통합</b><span class="metric">3회 연속 경기</span><small>진입·UI·경기 씬의 책임을 나누고 추가 로드로 HUD 공유 · 재시작·결과·씬 정리 검증</small></div>
-        <div class="case"><b>악어 탈출 판정</b><span class="metric">3회 → 1회</span><small>박수 순번이 갱신될 때만 응답 인정 · 동작 1회당 응답 1회, 팀별 격리 확인</small></div>
+        <div class="case"><b>분할 화면에 상대 팀 상태가 섞임</b><span class="metric">검사 24개</span><small>URP 렌더 훅에서 그리기 직전 팀 기준 상태를 적용한 뒤 복원 · 동굴 분위기·아이템 표시는 카메라별로 독립, 판정은 공유 · 회귀 검사 24개 통과</small></div>
+        <div class="case"><b>숙이면 뒷사람을 추적 · 팀</b><span class="metric">52% → 96%</span><small>숙임 조기 감지 → 숙이는 동안 분석 영역 고정 → 위쪽 37.5% 마스킹 · 뒷사람이 서 있을 때 인식률</small></div>
+        <div class="case"><b>오프라인 베타 3일</b><span class="metric">33판 · 52명</span><small>10,525회 노 젓기 · 가드레일·방향 화살표 코스 안내, 큰 동작 그림·경고 배너, 팀 탈출 X 판정 시간 2초 → 4초 (v2.0.0)</small></div>
       </div>
     </div>
   </article>
