@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>링크 미리보기 이미지 (1200×630)</title>
+<!--
+  img/og-image.jpg 의 원본입니다. 여정 전체(계곡 → 와이어 협곡 → 사막 → 달빛 바다 → 설원의 집)를 한 장에 담은 컨셉 이미지입니다.
+  문구는 아래 .title 안에서 고치고, 브라우저 창을 1200×630 으로 맞춰 캡처해 img/og-image.jpg 로 저장합니다. (tools/README.md 참고)
+-->
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Antonio:wght@400&family=Manrope:wght@500;600&family=Noto+Sans+KR:wght@500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{background:#0a0b16}
+.card{position:relative;width:1200px;height:630px;overflow:hidden;color:#f5efe2;font-family:Manrope,"Noto Sans KR",system-ui,sans-serif;word-break:keep-all}
+.card svg{position:absolute;inset:0;display:block}
+.title{position:absolute;left:0;right:0;top:60px;text-align:center}
+.title small{display:block;font-size:19px;font-weight:600;letter-spacing:.34em;text-indent:.34em;color:rgba(245,239,226,.72)}
+.title h1{margin-top:14px;font:400 118px/1 Antonio,"Arial Narrow",Impact,sans-serif;letter-spacing:-.012em;text-shadow:0 6px 40px rgba(10,11,40,.55)}
+.title p{margin-top:20px;font-size:27px;font-weight:600;letter-spacing:.01em;text-shadow:0 2px 18px rgba(10,11,40,.7)}
+</style>
+</head>
+<body>
+<div class="card" id="card">
+  <svg id="art" viewBox="0 0 1200 630" width="1200" height="630" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div class="title">
+    <small>YOOJUNG YANG · PORTFOLIO</small>
+    <h1>Made to be felt.</h1>
+    <p>게임 · 웹 클라이언트 개발자 양유정</p>
+  </div>
+</div>
+<script>
+// Everything is drawn from a fixed seed, so the picture is the same on every reload.
+const W = 1200, H = 630, SEA = 446;
+let seed = 20261206;
+const rnd = () => {
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const out = [];
+const add = (markup) => out.push(markup);
+const hex = (c) => [1, 3, 5].map((i) => parseInt(c.slice(i, i + 2), 16));
+const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t);
+const css = (c, light = 0) =>
+  'rgb(' + c.map((v) => Math.round(Math.max(0, Math.min(255, v + (light > 0 ? (255 - v) * light : v * light))))).join(',') + ')';
+// colour along the journey: [x, colour] stops, interpolated
+const ramp = (stops) => (x) => {
+  let i = 0;
+  while (i < stops.length - 2 && x > stops[i + 1][0]) i++;
+  const [x0, c0] = stops[i], [x1, c1] = stops[i + 1];
+  return mix(hex(c0), hex(c1), Math.max(0, Math.min(1, (x - x0) / (x1 - x0))));
+};
+const poly = (points, fill, extra = '') =>
+  add('<polygon points="' + points.map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ') + '" fill="' + fill + '" ' + extra + '/>');
+
+// A low-poly band of land: the ridge is given, the rows below it are jittered and every triangle gets its own shade.
+function land(ridge, bottom, colour, { rows = 3, wire, contrast = 0.1, lit = 0.06 } = {}) {
+  const grid = [ridge];
+  for (let r = 1; r <= rows; r++) {
+    grid.push(ridge.map(([x, y], i) => {
+      const edge = i === 0 || i === ridge.length - 1 || r === rows;
+      return [x + (edge ? 0 : (rnd() - 0.5) * 26), y + ((bottom - y) * r) / rows + (edge ? 0 : (rnd() - 0.5) * 14)];
+    }));
+  }
+  for (let r = 0; r < rows; r++) {
+    for (let i = 0; i < ridge.length - 1; i++) {
+      const a = grid[r][i], b = grid[r][i + 1], c = grid[r + 1][i], d = grid[r + 1][i + 1];
+      const pairs = (i + r) % 2 ? [[a, b, c], [b, d, c]] : [[a, b, d], [a, d, c]];
+      for (const tri of pairs) {
+        const cx = (tri[0][0] + tri[1][0] + tri[2][0]) / 3;
+        const shade = (rnd() - 0.5) * contrast * 2 + (r === 0 ? lit : -0.05 * r);
+        const fill = css(colour(cx), shade);
+        const line = wire ? wire(cx) : 0;
+        poly(tri, fill, line
+          ? 'stroke="rgba(160,170,255,' + line.toFixed(2) + ')" stroke-width="1" stroke-linejoin="round"'
+          : 'stroke="' + fill + '" stroke-width="0.8" stroke-linejoin="round"');
+      }
+    }
+  }
+}
+
+function pine(x, y, h, dark, light, snow) {
+  const w = h * 0.36;
+  poly([[x - w * 0.09, y], [x + w * 0.09, y], [x + w * 0.09, y - h * 0.2], [x - w * 0.09, y - h * 0.2]], '#17142a');
+  for (let k = 0; k < 3; k++) {
+    const base = y - h * (0.12 + k * 0.24), top = base - h * (0.46 - k * 0.04), half = w * (1 - k * 0.24);
+    poly([[x - half, base], [x, top], [x, base]], light);
+    poly([[x, base], [x, top], [x + half, base]], dark);
+    if (snow) poly([[x - half * 0.42, base - (base - top) * 0.58], [x, top], [x + half * 0.42, base - (base - top) * 0.58], [x, base - (base - top) * 0.44]], snow);
+  }
+}
+const glow = (x, y, r, colour, opacity) =>
+  add('<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + colour + '" opacity="' + opacity + '" filter="url(#soft)"/>');
+function sparkle(x, y, r, colour) {
+  poly([[x, y - r], [x + r * 0.26, y - r * 0.26], [x + r, y], [x + r * 0.26, y + r * 0.26], [x, y + r], [x - r * 0.26, y + r * 0.26], [x - r, y], [x - r * 0.26, y - r * 0.26]], colour);
+}
+
+add(`<defs>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#0c0d2c"/><stop offset=".42" stop-color="#23257a"/><stop offset=".62" stop-color="#55479c"/><stop offset=".74" stop-color="#a878b0"/>
+  </linearGradient>
+  <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3486"/><stop offset=".35" stop-color="#151b56"/><stop offset="1" stop-color="#090c2a"/></linearGradient>
+  <radialGradient id="dawn" cx=".34" cy=".7" r=".42"><stop offset="0" stop-color="#f2b0c0" stop-opacity=".55"/><stop offset="1" stop-color="#f2b0c0" stop-opacity="0"/></radialGradient>
+  <radialGradient id="vignette" cx=".5" cy=".46" r=".78"><stop offset=".55" stop-color="#05061a" stop-opacity="0"/><stop offset="1" stop-color="#05061a" stop-opacity=".62"/></radialGradient>
+  <linearGradient id="shade" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0b24" stop-opacity=".5"/><stop offset=".5" stop-color="#0a0b24" stop-opacity="0"/></linearGradient>
+  <filter id="soft" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="softer" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="30"/></filter>
+</defs>`);
+add('<rect width="1200" height="630" fill="url(#sky)"/><rect width="1200" height="630" fill="url(#dawn)"/>');
+
+// stars
+for (let i = 0; i < 190; i++) {
+  const y = Math.pow(rnd(), 1.5) * 400;
+  add('<circle cx="' + (rnd() * W).toFixed(1) + '" cy="' + y.toFixed(1) + '" r="' + (0.5 + rnd() * 1.1).toFixed(2) + '" fill="#f5efe2" opacity="' + (0.25 + rnd() * 0.6).toFixed(2) + '"/>');
+}
+for (const [x, y, r] of [[92, 66, 6], [1118, 248, 5], [238, 208, 4], [1010, 52, 5], [660, 44, 4]]) sparkle(x, y, r, '#f5efe2');
+
+// moon over the sea
+add('<circle cx="968" cy="286" r="92" fill="#cdd3ff" opacity=".28" filter="url(#softer)"/>');
+add('<circle cx="968" cy="286" r="37" fill="#f6f1e4"/><circle cx="957" cy="277" r="7" fill="#e1dccd" opacity=".7"/><circle cx="981" cy="298" r="4.5" fill="#e1dccd" opacity=".7"/><circle cx="974" cy="268" r="3" fill="#e1dccd" opacity=".6"/>');
+
+// far land: valley hills, the wire canyon, desert mesas, (open sea), snowy peaks
+land(
+  [[0, 392], [44, 372], [98, 384], [150, 362], [206, 378], [244, 372], [258, 312], [304, 298], [356, 304], [398, 314], [410, 392], [432, 396], [444, 324], [480, 310], [528, 318], [552, 332], [562, 396],
+   [600, 398], [616, 348], [668, 344], [682, 394], [716, 404], [742, 362], [778, 360], [790, 424], [820, 470], [990, 470], [1016, 410], [1052, 336], [1084, 370], [1124, 306], [1160, 356], [1200, 326]],
+  480,
+  ramp([[0, '#22306a'], [240, '#262a78'], [560, '#34307e'], [620, '#6a4a80'], [780, '#7a5482'], [1010, '#6f7cc0'], [1200, '#93a0dc']]),
+  { rows: 2, contrast: 0.12, wire: (x) => (x > 250 && x < 566 ? 0.42 : 0) },
+);
+// snow caps
+for (const [x, y, w] of [[1052, 336, 15], [1124, 306, 18], [1200, 326, 16]]) poly([[x - w, y + w * 1.15], [x, y], [x + w, y + w * 1.25], [x + w * 0.3, y + w * 0.9], [x - w * 0.2, y + w * 1.3]], '#eef1ff');
+
+// sea, moon path and the whale
+add('<rect x="0" y="' + SEA + '" width="1200" height="' + (H - SEA) + '" fill="url(#sea)"/>');
+for (let i = 0; i < 9; i++) {
+  const y = SEA + 5 + i * 8 + i * i * 0.7, half = (36 - i * 3.2) * (0.7 + rnd() * 0.5);
+  add('<rect x="' + (968 - half + (rnd() - 0.5) * 10).toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + (half * 2).toFixed(1) + '" height="' + (2.4 + i * 0.12).toFixed(1) + '" rx="1.5" fill="#f6f1e4" opacity="' + (0.74 - i * 0.075).toFixed(2) + '"/>');
+}
+{
+  const x = 860, y = SEA + 12;
+  poly([[x - 9, y + 6], [x - 5, y - 24], [x + 5, y - 24], [x + 9, y + 6]], '#1c2260');
+  poly([[x - 5, y - 22], [x - 30, y - 46], [x - 44, y - 40], [x - 26, y - 26], [x, y - 20]], '#262d78');
+  poly([[x + 5, y - 22], [x + 30, y - 46], [x + 44, y - 40], [x + 26, y - 26], [x, y - 20]], '#151a50');
+  poly([[x - 5, y - 24], [x, y - 31], [x + 5, y - 24], [x, y - 19]], '#1c2260');
+  add('<ellipse cx="' + x + '" cy="' + (y + 7) + '" rx="27" ry="3.2" fill="none" stroke="#cdd3ff" stroke-opacity=".6" stroke-width="1.4"/><ellipse cx="' + x + '" cy="' + (y + 8) + '" rx="46" ry="5.5" fill="none" stroke="#cdd3ff" stroke-opacity=".28" stroke-width="1.2"/>');
+}
+
+// ground the path runs on: meadow, canyon floor, sand, shore, snow
+const ground = ramp([[0, '#1f4a48'], [230, '#1d3f4c'], [300, '#232a62'], [540, '#2a2c68'], [610, '#8a5a5e'], [750, '#9a6658'], [800, '#3a3466'], [990, '#8089c4'], [1040, '#d3daf4'], [1200, '#e4e9fb']]);
+const groundRidge = [[0, 452], [70, 440], [140, 450], [215, 442], [290, 452], [370, 456], [450, 450], [530, 454], [580, 436], [634, 448], [690, 430], [736, 446], [768, 474], [794, 540], [836, 600], [900, 640], [962, 600], [990, 524], [1010, 462], [1048, 440], [1104, 448], [1158, 434], [1200, 442]];
+land(groundRidge, 640, ground, { rows: 3, contrast: 0.09, lit: 0.08 });
+
+// valley: pines and the campfire
+pine(34, 446, 96, '#12302f', '#1c4a45');
+pine(84, 441, 70, '#143634', '#215049');
+pine(232, 445, 84, '#12302f', '#1c4a45');
+pine(128, 449, 52, '#143634', '#215049');
+glow(176, 466, 40, '#ffb469', 0.6);
+poly([[160, 476], [192, 476], [189, 481], [163, 481]], '#3a2230');
+poly([[168, 477], [176, 452], [184, 477]], '#ffc27a');
+poly([[172, 477], [176, 462], [180, 477]], '#fff3d6');
+
+// wire canyon: the patrol robot
+{
+  const x = 356, y = 497;
+  poly([[x - 15, y - 17], [x + 13, y - 17], [x + 15, y - 5], [x - 15, y - 5]], '#dfe3ff');
+  poly([[x + 13, y - 17], [x + 15, y - 5], [x + 4, y - 5], [x + 2, y - 17]], '#b2b9ee');
+  add('<circle cx="' + (x - 9) + '" cy="' + (y - 3) + '" r="4.2" fill="#12132e"/><circle cx="' + (x + 9) + '" cy="' + (y - 3) + '" r="4.2" fill="#12132e"/>');
+  add('<line x1="' + x + '" y1="' + (y - 17) + '" x2="' + x + '" y2="' + (y - 27) + '" stroke="#dfe3ff" stroke-width="1.6"/>');
+  glow(x, y - 29, 9, '#9fe6d8', 0.8);
+  add('<circle cx="' + x + '" cy="' + (y - 29) + '" r="2.8" fill="#c8fff4"/>');
+}
+
+// desert: the king's carriage
+{
+  const x = 652, y = 497;
+  glow(x + 26, y - 26, 22, '#ffb469', 0.5);
+  poly([[x - 22, y - 26], [x + 18, y - 26], [x + 22, y - 8], [x - 22, y - 8]], '#6b3550');
+  poly([[x - 22, y - 26], [x - 2, y - 26], [x - 2, y - 8], [x - 22, y - 8]], '#864566');
+  poly([[x - 25, y - 26], [x - 15, y - 38], [x + 13, y - 38], [x + 22, y - 26]], '#e7b86a');
+  poly([[x - 7, y - 38], [x - 7, y - 46], [x - 3, y - 42], [x, y - 47], [x + 3, y - 42], [x + 7, y - 46], [x + 7, y - 38]], '#ffd98a');
+  poly([[x - 12, y - 22], [x - 4, y - 22], [x - 4, y - 13], [x - 12, y - 13]], '#ffd9a0');
+  add('<circle cx="' + (x - 12) + '" cy="' + (y - 6) + '" r="6.5" fill="#241630"/><circle cx="' + (x + 12) + '" cy="' + (y - 6) + '" r="6.5" fill="#241630"/><circle cx="' + (x - 12) + '" cy="' + (y - 6) + '" r="2" fill="#e7b86a"/><circle cx="' + (x + 12) + '" cy="' + (y - 6) + '" r="2" fill="#e7b86a"/>');
+  add('<line x1="' + (x + 22) + '" y1="' + (y - 20) + '" x2="' + (x + 27) + '" y2="' + (y - 26) + '" stroke="#241630" stroke-width="1.6"/><circle cx="' + (x + 27) + '" cy="' + (y - 27) + '" r="2.6" fill="#fff0c8"/>');
+}
+
+// sea: the raft
+{
+  const x = 912, y = 505;
+  poly([[x - 21, y], [x + 21, y], [x + 17, y + 6], [x - 17, y + 6]], '#7a5648');
+  poly([[x - 21, y], [x - 3, y], [x - 5, y + 6], [x - 17, y + 6]], '#96705c');
+  add('<line x1="' + x + '" y1="' + y + '" x2="' + x + '" y2="' + (y - 27) + '" stroke="#e9e2d2" stroke-width="1.6"/>');
+  poly([[x + 1.5, y - 26], [x + 17, y - 9], [x + 1.5, y - 6]], '#f5efe2');
+  add('<ellipse cx="' + x + '" cy="' + (y + 8) + '" rx="31" ry="3.2" fill="none" stroke="#cdd3ff" stroke-opacity=".4" stroke-width="1.2"/>');
+}
+
+// snowfield: pines and the lit house
+pine(1034, 444, 62, '#1b3a4c', '#2a5466', '#eef1ff');
+pine(1074, 448, 82, '#1b3a4c', '#2a5466', '#eef1ff');
+pine(1186, 440, 70, '#1b3a4c', '#2a5466', '#eef1ff');
+{
+  const x = 1130, y = 444;
+  glow(x - 6, y - 12, 34, '#ffc27a', 0.55);
+  poly([[x - 26, y], [x + 26, y], [x + 26, y - 26], [x - 26, y - 26]], '#3b3566');
+  poly([[x + 6, y], [x + 26, y], [x + 26, y - 26], [x + 6, y - 26]], '#2a2650');
+  poly([[x + 11, y - 40], [x + 19, y - 40], [x + 19, y - 54], [x + 11, y - 54]], '#2a2650');
+  poly([[x - 32, y - 24], [x, y - 52], [x + 32, y - 24]], '#eef1ff');
+  poly([[x, y - 52], [x + 32, y - 24], [x + 8, y - 24]], '#c5cdee');
+  poly([[x - 17, y - 19], [x - 4, y - 19], [x - 4, y - 6], [x - 17, y - 6]], '#ffd98a');
+  poly([[x + 11, y], [x + 21, y], [x + 21, y - 17], [x + 11, y - 17]], '#17142a');
+  add('<path d="M' + (x + 15) + ' ' + (y - 58) + 'q-7 -9 1 -18t0 -18" fill="none" stroke="#f5efe2" stroke-opacity=".4" stroke-width="3.5" stroke-linecap="round"/>');
+}
+for (let i = 0; i < 46; i++) {
+  add('<circle cx="' + (1000 + rnd() * 200).toFixed(1) + '" cy="' + (250 + rnd() * 330).toFixed(1) + '" r="' + (0.9 + rnd() * 1.4).toFixed(2) + '" fill="#fff" opacity="' + (0.35 + rnd() * 0.5).toFixed(2) + '"/>');
+}
+
+// the path, and one light for each stop on it
+const path = [[-10, 512], [80, 496], [176, 492], [270, 506], [356, 499], [460, 510], [560, 494], [652, 499], [730, 506], [790, 510], [912, 513], [1004, 506], [1060, 486], [1104, 468], [1130, 450]];
+const curve = path.map(([x, y], i) => {
+  if (!i) return 'M' + x + ' ' + y;
+  const [px, py] = path[i - 1];
+  return 'C' + (px + (x - px) / 2) + ' ' + py + ' ' + (px + (x - px) / 2) + ' ' + y + ' ' + x + ' ' + y;
+}).join('');
+add('<path d="' + curve + '" fill="none" stroke="#bfc8ff" stroke-opacity=".35" stroke-width="8" stroke-linecap="round" filter="url(#soft)"/>');
+add('<path d="' + curve + '" fill="none" stroke="#f5efe2" stroke-opacity=".85" stroke-width="2.6" stroke-linecap="round" stroke-dasharray="1 9"/>');
+
+// foreground
+land(
+  [[0, 566], [90, 552], [200, 568], [320, 556], [440, 572], [560, 558], [680, 568], [760, 592], [810, 640], [980, 640], [1020, 588], [1100, 566], [1200, 574]],
+  640,
+  ramp([[0, '#0f2a2c'], [260, '#111634'], [540, '#151838'], [640, '#4a2e40'], [760, '#3a2638'], [1010, '#5d68a4'], [1200, '#8e9acc']]),
+  { rows: 1, contrast: 0.08, lit: 0.03 },
+);
+pine(18, 600, 150, '#0a1c20', '#0f2a2c');
+for (const [x, y, r, c] of [[118, 536, 6, '#ffd0e4'], [210, 548, 4.5, '#b8f5e2'], [284, 532, 5, '#ffe9a8'], [440, 546, 4.5, '#b8f5e2'], [540, 536, 5, '#ffd0e4'], [70, 548, 3.5, '#ffe9a8']]) {
+  glow(x, y, r * 1.6, c, 0.55);
+  sparkle(x, y, r, c);
+}
+
+add('<rect width="1200" height="630" fill="url(#shade)"/><rect width="1200" height="630" fill="url(#vignette)"/>');
+document.getElementById('art').innerHTML = out.join('');
+</script>
+</body>
+</html>
