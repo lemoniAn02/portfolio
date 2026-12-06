@@ -17,7 +17,7 @@ import {
 } from './dive.js';
 import { createImmersedSea, createSeaLife } from './immersed.js';
 import { createModelLoader } from './models.js';
-import { clamp, lerp, rnd, rr, ss, vnoise } from './math.js';
+import { clamp, rnd, rr, ss, vnoise } from './math.js';
 import { stationById } from './stations.js';
 import { biome, createTerrain, floorY, nearestPath, pathXZ } from './terrain.js';
 
@@ -29,14 +29,7 @@ const C = (hex) => new THREE.Color(hex);
 const MOBILE_PIXEL_LIMIT = 2_400_000;
 const DESKTOP_PIXEL_LIMIT = 4_000_000;
 const BLOOM_SCALE = 0.75;
-
-// Mood study, chosen with ?mood=1 or ?mood=2 in the address. Without it the valley looks as it always has.
-//  1: the journey starts at night as before, then day breaks into a clear summer noon and ends in dusk and night again
-//  2: it stays night, with clearer water, moonlit clouds and a net of moonlight on the stream
-const MOOD = new URLSearchParams(location.search).get('mood');
-const DAYBREAK = MOOD === '1';
-const CLEAR_NIGHT = MOOD === '2';
-const MYSTIC_SEA = MOOD !== null; // any mood: the sea turns clear and faintly luminous, above and below the surface
+const CLOUD_AMOUNT = 0.55; // how solid the moonlit clouds are against the night sky
 
 export function createValley(container, { isMobile, reduceMotion }) {
   const canvas = document.createElement('canvas');
@@ -65,7 +58,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
   const hemi = new THREE.HemisphereLight(0x8a92d6, 0x1e1a2c, 1);
   const moonLight = new THREE.DirectionalLight(0xc9d6ff, 0.9);
   moonLight.position.set(-160, 220, -420);
-  scene.add(hemi, moonLight, moonLight.target);
+  scene.add(hemi, moonLight);
 
   const { sampleH, slopeAt, stationPos, wireMaterial } = createTerrain(scene, isMobile);
   const models = createModelLoader(scene, stationPos);
@@ -79,7 +72,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
   });
 
   /* water (river valley only) */
-  const waterUniforms = { uTime: { value: 0 }, uLight: { value: 0 } };
+  const waterUniforms = { uTime: { value: 0 } };
   const water = (() => {
     const g = new THREE.PlaneGeometry(300, 380, 52, 66);
     g.rotateX(-Math.PI / 2);
@@ -87,18 +80,17 @@ export function createValley(container, { isMobile, reduceMotion }) {
     const m = new THREE.Mesh(
       g,
       new THREE.MeshStandardMaterial({
-        color: 0x1d3550,
-        roughness: 0.55,
+        color: 0x1f5a66,
+        roughness: 0.3,
         metalness: 0.1,
         flatShading: true,
         transparent: true,
-        opacity: 0.92,
+        opacity: 0.74,
       }),
     );
-    // A net of light on the surface, the pattern a clear, shallow stream throws. Off unless a mood turns it on.
+    // A faint net of moonlight on the surface, the pattern a clear, shallow stream throws.
     m.material.onBeforeCompile = (shader) => {
       shader.uniforms.uTime = waterUniforms.uTime;
-      shader.uniforms.uLight = waterUniforms.uLight;
       shader.vertexShader = shader.vertexShader
         .replace('#include <common>', '#include <common>\nvarying vec3 vStream;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvStream=(modelMatrix*vec4(transformed,1.)).xyz;');
@@ -106,7 +98,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
         .replace(
           '#include <common>',
           `#include <common>
-          uniform float uTime,uLight; varying vec3 vStream;
+          uniform float uTime; varying vec3 vStream;
           float lightNet(vec2 p,float t){ p=mod(p*6.2832,6.2832)-250.; vec2 i=p; float c=1.;
             for(int n=0;n<4;n++){ float tt=t*(1.-3.5/float(n+1)); i=p+vec2(cos(tt-i.x)+sin(tt+i.y),sin(tt-i.y)+cos(tt+i.x));
               c+=1./length(vec2(p.x/(sin(i.x+tt)*200.),p.y/(cos(i.y+tt)*200.))); }
@@ -115,16 +107,13 @@ export function createValley(container, { isMobile, reduceMotion }) {
         .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
-          if(uLight>.001){ float net=lightNet(vStream.xz*.085,uTime*.45)+.6*lightNet(vStream.xz*.19+3.,uTime*.6);
-            totalEmissiveRadiance+=vec3(.75,1.,.92)*net*uLight*.5; diffuseColor.a=min(1.,diffuseColor.a+net*uLight*.35); }`,
+          float net=lightNet(vStream.xz*.085,uTime*.45)+.6*lightNet(vStream.xz*.19+3.,uTime*.6);
+          totalEmissiveRadiance+=vec3(.75,1.,.92)*net*.1; diffuseColor.a=min(1.,diffuseColor.a+net*.07);`,
         );
     };
     scene.add(m);
     return m;
   })();
-  const waterNight = { color: C(0x1d3550), roughness: 0.55, opacity: 0.92 };
-  const waterDay = { color: C(0x2aa3ad), roughness: 0.14, opacity: 0.46 };
-  const waterClearNight = { color: C(0x1f5a66), roughness: 0.3, opacity: 0.74 };
   const waterBase = water.geometry.attributes.position.array.slice();
   const seaCenter = pathXZ.getPointAt(ST('immersed'));
   const seaCoast = pathXZ.getPointAt(0.688).z;
@@ -138,7 +127,6 @@ export function createValley(container, { isMobile, reduceMotion }) {
     seaHorizon,
     seaMoonDirection,
     seaHorizonColor,
-    mystic: MYSTIC_SEA,
   });
   const seaLife = createSeaLife(pathXZ, loadModel, { isMobile, reduceMotion });
   scene.add(immersedWater.group, seaLife.group);
@@ -168,27 +156,21 @@ export function createValley(container, { isMobile, reduceMotion }) {
         uSeaHorizon: { value: seaHorizonColor },
         uSeaMoon: { value: seaMoonDirection },
         uTime: { value: 0 },
-        uNight: { value: 1 },
-        uSun: { value: new THREE.Vector3(0, 1, 0) },
-        uSunColor: { value: C(0xffffff) },
-        uSunAmount: { value: 0 },
-        uCloudLit: { value: C(0xffffff) },
-        uCloudShade: { value: C(0x86aee2) },
-        uCloudAmount: { value: 0 },
-        uMystic: { value: MYSTIC_SEA ? 1 : 0 },
+        uCloudLit: { value: C(0x7f88cc) },
+        uCloudShade: { value: C(0x2c3170) },
+        uCloudAmount: { value: CLOUD_AMOUNT },
       },
       vertexShader: `varying vec3 vW; void main(){ vW=(modelMatrix*vec4(position,1.)).xyz-cameraPosition; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-      fragmentShader: `uniform vec3 cTop,cMid,cHor,cGlow,uWaterFog,uSeaHorizon,uSeaMoon,uSun,uSunColor,uCloudLit,uCloudShade;
-      uniform float uDepth,uOcean,uTime,uNight,uSunAmount,uCloudAmount,uMystic; varying vec3 vW;
+      fragmentShader: `uniform vec3 cTop,cMid,cHor,cGlow,uWaterFog,uSeaHorizon,uSeaMoon,uCloudLit,uCloudShade;
+      uniform float uDepth,uOcean,uTime,uCloudAmount; varying vec3 vW;
       float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y); }
       float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*vn(p); p=p*2.03+vec2(17.,9.); a*=.5; } return s; }
       void main(){ vec3 d=normalize(vW); float h=d.y;
       vec3 c=mix(cHor,cMid,smoothstep(-.02,.28,h)); c=mix(c,cTop,smoothstep(.22,.85,h));
       float band=exp(-pow((h-.02)*22.,2.)); c=mix(c,cGlow,band*.35);
-      float moonside=pow(max(0.,dot(d,normalize(vec3(-.35,.42,-.84)))),8.)*.18; c+=moonside*uNight;
-      if(uSunAmount>.001){ float sd=max(0.,dot(d,uSun)); c+=uSunColor*uSunAmount*(pow(sd,9.)*.22+pow(sd,90.)*.5+smoothstep(.9992,.9997,sd)*6.); }
-      // cumulus: towers piled up from the horizon, plus loose puffs higher in the sky
+      float moonside=pow(max(0.,dot(d,normalize(vec3(-.35,.42,-.84)))),8.)*.18; c+=moonside;
+      // moonlit cumulus: towers piled up from the horizon, plus loose puffs higher in the sky
       if(uCloudAmount>.01 && h>-.04){ float az=atan(d.x,-d.z); vec2 uv=vec2(az*4.2,h*9.); float drift=uTime*.006;
         float n=fbm(uv*1.25+vec2(drift,0.))*.62+fbm(uv*3.9+vec2(drift*1.7,3.))*.38;
         float mass=smoothstep(.26,.66,fbm(vec2(az*1.7+4.,2.7)));
@@ -205,8 +187,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
       vec3 seaSky=mix(uSeaHorizon,vec3(.009,.019,.047),smoothstep(0.,.63,h));
       seaSky+=vec3(.070,.093,.129)*pow(max(0.,dot(d,uSeaMoon)),36.)*smoothstep(-.03,.12,h);
       c=mix(c,seaSky,uOcean);
-      vec3 water=uWaterFog*mix(.64,1.13,smoothstep(-.65,.4,h));
-      water=mix(water,uWaterFog*mix(.42,1.,smoothstep(-.75,.02,h)),uMystic);
+      vec3 water=uWaterFog*mix(.42,1.,smoothstep(-.75,.02,h));
       float window=pow(max(0.,dot(d,normalize(vec3(.13,.32,-1.)))),5.)*smoothstep(-.48,.46,h);
       float shafts=.52+.24*cos(d.x*29.+h*10.)+.13*cos(d.x*43.-h*17.);
       water+=vec3(.007,.021,.032)*window*shafts;
@@ -237,9 +218,9 @@ export function createValley(container, { isMobile, reduceMotion }) {
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
-      uniforms: { uTime: { value: 0 }, uPR: { value: PR }, uNight: { value: 1 } },
+      uniforms: { uTime: { value: 0 }, uPR: { value: PR } },
       vertexShader: `attribute float aSize,aPhase; uniform float uTime,uPR; varying float vA; void main(){ vec4 mv=modelViewMatrix*vec4(position,1.); gl_Position=projectionMatrix*mv; vA=.55+.45*sin(uTime*(.6+aPhase*1.5)+aPhase*40.); gl_PointSize=aSize*uPR*(.7+.3*vA); }`,
-      fragmentShader: `uniform float uNight; varying float vA; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.2,d)*vA*uNight; gl_FragColor=vec4(vec3(.92,.94,1.)*a,a); }`,
+      fragmentShader: `varying float vA; void main(){ float d=length(gl_PointCoord-.5)*2.; float a=smoothstep(1.,.2,d)*vA; gl_FragColor=vec4(vec3(.92,.94,1.)*a,a); }`,
     });
     const pts = new THREE.Points(g, m);
     pts.frustumCulled = false;
@@ -1366,9 +1347,9 @@ export function createValley(container, { isMobile, reduceMotion }) {
     [0xffd27a, 0xff9a6a],
     [0x8fc8ff, 0xe4f1ff],
   ];
-  function updateFireworks(progress, time, daylight) {
-    // They belong to the night at the start: gone once the walk begins, and never against a daytime sky.
-    const fade = reduceMotion ? 0 : (1 - ss(0.03, 0.09, progress)) * (1 - daylight);
+  function updateFireworks(progress, time) {
+    // They belong to the opening view: gone once the walk begins.
+    const fade = reduceMotion ? 0 : 1 - ss(0.03, 0.09, progress);
     fireworks.points.visible = fade > 0.01;
     if (!fireworks.points.visible) {
       for (const flash of fireworks.flashes) flash.visible = false;
@@ -1550,68 +1531,13 @@ export function createValley(container, { isMobile, reduceMotion }) {
   composer.addPass(new OutputPass());
   resize();
 
-  // d is daylight: it takes over from the river valley's night once the journey is under way (DAYBREAK only).
-  const BIOMES = ['d', 'r', 'c', 's', 'n'];
-  const NIGHT_SKY = { top: C(0x10153a), mid: C(0x2a2e74), hor: C(0x6b5a8e), glow: C(0xb98a86) };
-  const MOONLIGHT = { color: C(0xc9d6ff), glare: 0, dir: new THREE.Vector3(-160, 220, -420).normalize() };
-  const SKY = {
-    d: { top: C(0x0b3fae), mid: C(0x2f86e6), hor: C(0xaee0f8), glow: C(0xffffff) },
-    r: NIGHT_SKY,
-    c: NIGHT_SKY,
-    s: DAYBREAK ? { top: C(0x26317e), mid: C(0x8a67aa), hor: C(0xffa873), glow: C(0xffd9a0) } : NIGHT_SKY,
-    n: NIGHT_SKY,
-  };
-  const moonCloud = { lit: C(0x7f88cc), shade: C(0x2c3170), amount: CLEAR_NIGHT ? 0.55 : 0 };
-  const CLOUD = {
-    d: { lit: C(0xffffff), shade: C(0x86aee2), amount: 1 },
-    r: moonCloud,
-    c: moonCloud,
-    s: DAYBREAK ? { lit: C(0xf2a07c), shade: C(0x6a4f90), amount: 0.72 } : moonCloud,
-    n: moonCloud,
-  };
-  const SUN = {
-    d: { color: C(0xfff1d6), light: 3, glare: 1, dir: new THREE.Vector3(-0.42, 0.78, -0.46).normalize() },
-    r: { ...MOONLIGHT, light: 0.9 },
-    c: { ...MOONLIGHT, light: 0.1 },
-    s: DAYBREAK
-      ? { color: C(0xffa970), light: 1.7, glare: 0.9, dir: new THREE.Vector3(-0.22, 0.1, -0.97).normalize() }
-      : { ...MOONLIGHT, light: 0.9 },
-    n: { ...MOONLIGHT, light: 0.9 },
-  };
   const FOG = {
-    d: [C(0x8cc4ee), 0.0021],
     r: [C(0x35386a), 0.0066],
     c: [C(0x141226), 0.0105],
-    s: DAYBREAK ? [C(0xd99a84), 0.0056] : [C(0x5a4458), 0.0058],
+    s: [C(0x5a4458), 0.0058],
     n: [C(0x33405f), 0.0076],
   };
-  const HEMI = {
-    d: C(0xcfe6ff),
-    r: C(0x8a92d6),
-    c: C(0x6a62b0),
-    s: DAYBREAK ? C(0xe2a98c) : C(0xd0a888),
-    n: C(0x9aa8e0),
-  };
-  const HEMI_LEVEL = { d: 0.95, r: 1.05, c: 0.3, s: 1.2, n: 0.75 };
-  const NIGHT_GROUND = C(0x1e1a2c);
-  const GROUND = {
-    d: C(0x5f8a4a),
-    r: NIGHT_GROUND,
-    c: NIGHT_GROUND,
-    s: DAYBREAK ? C(0x5a3a34) : NIGHT_GROUND,
-    n: NIGHT_GROUND,
-  };
-  const blend = (out, w, table, key) => {
-    out.setRGB(0, 0, 0);
-    for (const k of BIOMES) {
-      const c = key ? table[k][key] : table[k];
-      out.r += c.r * w[k];
-      out.g += c.g * w[k];
-      out.b += c.b * w[k];
-    }
-    return out;
-  };
-  const sunDirection = new THREE.Vector3();
+  const HEMI = { r: C(0x8a92d6), c: C(0x6a62b0), s: C(0xd0a888), n: C(0x9aa8e0) };
   const waterLight = C(0x8db7bd);
   const _p = new THREE.Vector3(),
     _l = new THREE.Vector3(),
@@ -1686,49 +1612,11 @@ export function createValley(container, { isMobile, reduceMotion }) {
     sky.material.uniforms.uOcean.value = ocean;
     oceanMoonPosition.copy(camera.position).addScaledVector(seaMoonDirection, 980);
     moon.position.copy(valleyMoonPosition).lerp(oceanMoonPosition, ocean);
-    const w = biome(progress);
-    // Day breaks a little way down the path, so the opening view keeps its night.
-    w.d = DAYBREAK ? w.r * ss(0.03, 0.1, progress) : 0;
-    w.r -= w.d;
-    const night = Math.max(1 - w.d - (DAYBREAK ? 0.7 * w.s : 0), ocean);
-    const skyUniforms = sky.material.uniforms;
-    blend(skyUniforms.cTop.value, w, SKY, 'top');
-    blend(skyUniforms.cMid.value, w, SKY, 'mid');
-    blend(skyUniforms.cHor.value, w, SKY, 'hor');
-    blend(skyUniforms.cGlow.value, w, SKY, 'glow');
-    blend(skyUniforms.uCloudLit.value, w, CLOUD, 'lit');
-    blend(skyUniforms.uCloudShade.value, w, CLOUD, 'shade');
-    blend(moonLight.color, w, SUN, 'color');
-    sunDirection.set(0, 0, 0);
-    let cloudAmount = 0,
-      sunLight = 0,
-      sunGlare = 0,
-      hemiLevel = 0;
-    for (const k of BIOMES) {
-      sunDirection.addScaledVector(SUN[k].dir, w[k]);
-      cloudAmount += CLOUD[k].amount * w[k];
-      sunLight += SUN[k].light * w[k];
-      sunGlare += SUN[k].glare * w[k];
-      hemiLevel += HEMI_LEVEL[k] * w[k];
-    }
-    sunDirection.normalize();
-    moonLight.position.copy(sunDirection).multiplyScalar(500);
-    skyUniforms.uSun.value.copy(sunDirection);
-    skyUniforms.uSunColor.value.copy(moonLight.color);
-    skyUniforms.uSunAmount.value = sunGlare * (1 - ocean);
-    skyUniforms.uCloudAmount.value = cloudAmount * (1 - ocean);
-    skyUniforms.uNight.value = night;
-    skyUniforms.uTime.value = time;
-    stars.material.uniforms.uNight.value = night;
-    const waterLook = CLEAR_NIGHT ? waterClearNight : waterNight;
-    water.material.color.copy(waterLook.color).lerp(waterDay.color, w.d);
-    water.material.roughness = lerp(waterLook.roughness, waterDay.roughness, w.d);
-    water.material.opacity = lerp(waterLook.opacity, waterDay.opacity, w.d);
-    waterUniforms.uTime.value = time;
-    waterUniforms.uLight.value = CLEAR_NIGHT ? 0.2 : w.d;
-    moon.scale.setScalar((1 - ocean * 0.32) * (1 - w.d));
+    sky.material.uniforms.uCloudAmount.value = CLOUD_AMOUNT * (1 - ocean);
+    sky.material.uniforms.uTime.value = waterUniforms.uTime.value = time;
+    moon.scale.setScalar(1 - ocean * 0.32);
     moonGlow.position.copy(moon.position);
-    moonGlow.scale.setScalar(170 * (1 - ocean * 0.47) * (1 - w.d));
+    moonGlow.scale.setScalar(170 * (1 - ocean * 0.47));
     stars.visible = moon.visible = moonGlow.visible = birds.visible = submerged < 0.3;
     shoot.visible = submerged < 0.3;
     for (const anchor of HOTS) {
@@ -1736,9 +1624,10 @@ export function createValley(container, { isMobile, reduceMotion }) {
     }
     wireMaterial.opacity = 0.27 + 0.63 * ss(0.15, 0.32, progress);
     // atmosphere follows the biome
+    const w = biome(progress);
     _fog.setRGB(0, 0, 0);
     let fd = 0;
-    for (const k of BIOMES) {
+    for (const k of ['r', 'c', 's', 'n']) {
       _fog.r += FOG[k][0].r * w[k];
       _fog.g += FOG[k][0].g * w[k];
       _fog.b += FOG[k][0].b * w[k];
@@ -1758,10 +1647,14 @@ export function createValley(container, { isMobile, reduceMotion }) {
     seaLife.update(progress, time, speed, openId === 'immersed');
     pointUniforms.uFogD.value = scene.fog.density;
     pointUniforms.uAir.value = 1 - submerged;
-    hemi.intensity = hemiLevel;
-    moonLight.intensity = sunLight * (1 - 0.72 * submerged);
-    blend(hemi.color, w, HEMI);
-    blend(hemi.groundColor, w, GROUND);
+    hemi.intensity = 1.05 - 0.75 * w.c + 0.15 * w.s - 0.3 * w.n;
+    moonLight.intensity = (0.9 - 0.8 * w.c) * (1 - 0.72 * submerged);
+    hemi.color.setRGB(0, 0, 0);
+    for (const k of ['r', 'c', 's', 'n']) {
+      hemi.color.r += HEMI[k].r * w[k];
+      hemi.color.g += HEMI[k].g * w[k];
+      hemi.color.b += HEMI[k].b * w[k];
+    }
     hemi.color.lerp(waterLight, submerged);
     // props
     for (const o of spinners) {
@@ -1825,7 +1718,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
       });
       birds.instanceMatrix.needsUpdate = true;
     }
-    updateFireworks(progress, time, w.d);
+    updateFireworks(progress, time);
     // shooting star
     if (shootT < 0) {
       if (time > nextShoot) {
