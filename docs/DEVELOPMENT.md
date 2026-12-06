@@ -17,7 +17,7 @@ HTML과 CSS, JavaScript 모듈로 구성되며 별도 빌드 없이 실행합니
 | `src/dive.js`, `src/immersed.js`, `src/whale.js` | Immersed 바다, 카메라 경로, 뗏목 주행과 고래 |
 | `src/models.js` | GLB 로딩, 캐싱과 배치 |
 | `src/portfolio.css` | 전시 UI, 반응형 레이아웃과 기본 페이지 스타일 |
-| `img/` | 전시 갤러리 사진과 로고 (1280px JPEG / PNG) |
+| `img/` | 전시 갤러리 사진과 로고 (1280px JPEG / PNG), 링크 미리보기 이미지 `og-image.jpg` |
 | `models/` | 프로젝트 에셋 GLB (`k-*` 킹스퍼레이드, `n-*` 노디세이, `i-*` Immersed 고래) |
 | `portfolio.pdf` | 연락처 전시와 README에서 여는 포트폴리오 PDF |
 | `docs/` | 개발 안내, 작업 규칙, README에 쓰는 PDF 미리보기 이미지(`docs/img/`) |
@@ -40,6 +40,9 @@ python -m http.server 8765
 - **정거장 추가**: `src/stations.js`에 `{ id, t, label, landmark }`를 추가합니다. `index.html`에는 같은 ID의 `.panel[data-station]`을 추가하고, `src/valley.js`에서 `hot(id, x, y, z)`로 소품 위치를 연결합니다. 트레일과 핫스팟 버튼은 자동으로 생성됩니다. 핫스팟 버튼에는 `소품 · 라벨`이 적히고, 프로젝트처럼 다른 문구를 쓰려면 `button`에 `[분야] 이름`을 적습니다. 이웃 정거장이 가까우면 `reach`로 반응 범위를 조정합니다.
 - **전시 버튼**: 가까운 전시 하나를 표시합니다. 소품과 버튼이 화면 안에 들어오면 소품 근처에, 그 밖에서는 소품이 있는 쪽 화면 가장자리에 화살표와 함께 표시합니다.
 - **구간 길이**: 정거장 사이를 지나는 데 드는 스크롤 양은 `src/dive.js`의 `LEGS`에서 구간별로 정합니다.
+- **첫 화면 문구**: `index.html`의 `.hero` 안 `h1`(큰 문구)과 `.cap`(직함과 한 줄 소개)을 고칩니다. 링크 미리보기 이미지에도 같은 문구가 들어가므로 함께 바꿉니다.
+- **연락하기**: 헤더의 `연락하기` 버튼은 길을 이동하지 않고 버튼 아래에 모달(`#contact`)을 엽니다. 모달의 링크는 설원의 집(`#home`) 전시의 `.links`를 그대로 가져오므로, 이메일이나 링크는 `#home` 한 곳에만 추가합니다.
+- **링크 미리보기**: 카카오톡 · 슬랙 등에 보이는 제목 · 설명 · 이미지는 `index.html`의 `og:*` 메타 태그에서 정합니다. 이미지는 `img/og-image.jpg`(1200×630)이고, 원본인 `tools/og-image.html`에서 다시 만듭니다([tools/README.md](../tools/README.md)). 배포 주소가 바뀌면 `og:url`과 `og:image`의 절대 주소도 고칩니다.
 - **채울 자리**: `<!-- TODO -->` 주석이 있는 곳 — 소개 문안, 이메일 · 이력서, 프로젝트 링크.
 - **프로젝트 상세**: 프로젝트 패널의 `영상 · 자세히 보기` 버튼을 누르면 전시물 위치에서 전체 화면 상세가 열립니다(주소 `#noddsay/detail`). 맨 위 히어로에는 패널의 `data-video="video/noddsay.mp4"`에 적은 영상이 소리 없이 반복 재생되고, 영상이 없으면 갤러리 사진이 슬라이드로 나옵니다. 큰 제목은 `src/stations.js`의 `button`(`[분야] 이름`)에서 이름을 가져옵니다.
 - **상세 내용 고치기**: 히어로 아래 내용은 `src/projects.js`에서 가져옵니다. 프로젝트마다 `summary`(히어로 한 줄 소개), `facts`, `overview`(개요와 주요 기능), `results`(성과), `timeline`(배포 일정), `roles`(담당 역할), `architecture`(구조도, 기술 스택, 핵심 기술 선택), `cases`(문제 해결), `feedback`(피드백 반영) 순서로 적습니다. 사진은 `img/detail/`에 넣고 `picture('noddsay-race')`처럼 파일 이름만 적습니다. `projects`에 새 프로젝트를 추가하면 그 패널에도 상세 버튼이 생깁니다.
