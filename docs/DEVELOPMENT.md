@@ -18,6 +18,7 @@ HTML과 CSS, JavaScript 모듈로 구성되며 별도 빌드 없이 실행합니
 | `src/models.js` | GLB 로딩, 캐싱과 배치 |
 | `src/portfolio.css` | 전시 UI, 반응형 레이아웃과 기본 페이지 스타일 |
 | `img/` | 전시 갤러리 사진과 로고 (1280px JPEG / PNG), 링크 미리보기 이미지 `og-image.jpg` |
+| `video/` | 프로젝트 상세 히어로에 나오는 영상 포트폴리오 (`roady.mp4` · `kings.mp4` · `noddsay.mp4`, 1080p H.264 mp4, 파일 하나 50MB 이하) |
 | `models/` | 프로젝트 에셋 GLB (`k-*` 킹스퍼레이드, `n-*` 노디세이, `i-*` Immersed 고래) |
 | `portfolio.pdf` | 연락처 전시와 README에서 여는 포트폴리오 PDF |
 | `docs/` | 개발 안내, 작업 규칙, README에 쓰는 PDF 미리보기 이미지(`docs/img/`) |
@@ -44,7 +45,12 @@ python -m http.server 8765
 - **연락하기**: 헤더의 `연락하기` 버튼은 길을 이동하지 않고 버튼 아래에 모달(`#contact`)을 엽니다. 모달의 링크는 설원의 집(`#home`) 전시의 `.links`를 그대로 가져오므로, 이메일이나 링크는 `#home` 한 곳에만 추가합니다.
 - **링크 미리보기**: 카카오톡 · 슬랙 등에 보이는 제목 · 설명 · 이미지는 `index.html`의 `og:*` 메타 태그에서 정합니다. 이미지는 `img/og-image.jpg`(1200×630)이고, 원본인 `tools/og-image.html`에서 다시 만듭니다([tools/README.md](../tools/README.md)). 배포 주소가 바뀌면 `og:url`과 `og:image`의 절대 주소도 고칩니다.
 - **채울 자리**: `<!-- TODO -->` 주석이 있는 곳 — 소개 문안, 이메일 · 이력서, 프로젝트 링크.
-- **프로젝트 상세**: 프로젝트 패널의 `영상 · 자세히 보기` 버튼을 누르면 전시물 위치에서 전체 화면 상세가 열립니다(주소 `#noddsay/detail`). 맨 위 히어로에는 패널의 `data-video="video/noddsay.mp4"`에 적은 영상이 소리 없이 반복 재생되고, 영상이 없으면 갤러리 사진이 슬라이드로 나옵니다. 큰 제목은 `src/stations.js`의 `button`(`[분야] 이름`)에서 이름을 가져옵니다.
+- **프로젝트 상세**: 프로젝트 패널의 `프로젝트 자세히보기` 버튼을 누르면 전시물 위치에서 전체 화면 상세가 열립니다(주소 `#noddsay/detail`). 맨 위 히어로에는 패널의 `data-video="video/noddsay.mp4"`에 적은 영상 포트폴리오 전체가 소리 없이 반복 재생되고, 히어로의 `일시정지` · `소리 켜기` 버튼으로 멈추거나 소리를 켭니다. ROADY · 킹스퍼레이드 · 노디세이 세 패널 모두 영상이 들어 있으며, `data-video`가 없는 패널은 갤러리 사진이 슬라이드로 나옵니다. 큰 제목은 `src/stations.js`의 `button`(`[분야] 이름`)에서 이름을 가져옵니다.
+- **상세 영상 교체**: 영상은 `video/`에 프로젝트 ID와 같은 이름으로 둡니다. GitHub은 100MB가 넘는 파일의 push를 거부하므로 파일 하나가 50MB를 넘지 않게 웹용 H.264 mp4로 압축해서 넣습니다. 아래 설정은 1080p와 원래 소리를 유지하면서 영상 비트레이트를 3.5Mbps로 제한하고(1분 40초 안팎이면 45MB 이하), `+faststart`로 내려받는 도중에도 재생이 시작되게 합니다. 원본 소리가 AAC가 아니면 `-c:a copy` 대신 `-c:a aac -b:a 128k`를 씁니다.
+
+  ```powershell
+  ffmpeg -i 원본.mp4 -map 0:v:0 -map 0:a:0 -c:v libx264 -preset slow -crf 23 -maxrate 3500k -bufsize 7000k -profile:v high -level 4.1 -pix_fmt yuv420p -c:a copy -map_metadata -1 -movflags +faststart video/noddsay.mp4
+  ```
 - **상세 내용 고치기**: 히어로 아래 내용은 `src/projects.js`에서 가져옵니다. 프로젝트마다 `summary`(히어로 한 줄 소개), `facts`, `overview`(개요와 주요 기능), `results`(성과), `timeline`(배포 일정), `roles`(담당 역할), `architecture`(구조도, 기술 스택, 핵심 기술 선택), `cases`(문제 해결), `feedback`(피드백 반영) 순서로 적습니다. 사진은 `img/detail/`에 넣고 `picture('noddsay-race')`처럼 파일 이름만 적습니다. `projects`에 새 프로젝트를 추가하면 그 패널에도 상세 버튼이 생깁니다.
 - **사진**: `img/` 에 넣고 패널의 `.gallery img` 의 `src` 를 바꿉니다. 갤러리는 16:9 로 잘려 보입니다.
 - **모델 교체**: [tools/README.md](../tools/README.md) 참고. 내보낸 GLB 는 `models/` 에 두고 `placeModel()` / `scatterModel()` 로 배치합니다.
