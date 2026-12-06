@@ -81,7 +81,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
       g,
       new THREE.MeshStandardMaterial({
         color: 0x1f5a66,
-        roughness: 0.3,
+        roughness: 0.38,
         metalness: 0.1,
         flatShading: true,
         transparent: true,
@@ -107,8 +107,8 @@ export function createValley(container, { isMobile, reduceMotion }) {
         .replace(
           '#include <emissivemap_fragment>',
           `#include <emissivemap_fragment>
-          float net=lightNet(vStream.xz*.085,uTime*.45)+.6*lightNet(vStream.xz*.19+3.,uTime*.6);
-          totalEmissiveRadiance+=vec3(.75,1.,.92)*net*.1; diffuseColor.a=min(1.,diffuseColor.a+net*.07);`,
+          float net=lightNet(vStream.xz*.085,uTime*.3)+.6*lightNet(vStream.xz*.19+3.,uTime*.4);
+          totalEmissiveRadiance+=vec3(.75,1.,.92)*net*.062; diffuseColor.a=min(1.,diffuseColor.a+net*.045);`,
         );
     };
     scene.add(m);
