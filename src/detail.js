@@ -50,19 +50,78 @@ function projectName(id) {
   return match ? { field: match[1], name: match[2] } : { field: '', name: station.label };
 }
 
-/* The hero's moving picture: the panel's data-video file, or its gallery as a slideshow until there is one. */
-function createMedia(panel) {
-  const pictures = [...panel.querySelectorAll('.gallery img')].map((picture) => picture.getAttribute('src'));
+const ICON = {
+  // pause bars and play triangle share one button; .detail-controls shows the one that fits data-state
+  toggle:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path class="pause" d="M9 6v12M15 6v12"/><path class="play" d="M8 5.5v13l10.5-6.5Z"/></svg>',
+  // the same speaker as the valley's sound button: waves when it sounds, a cross when muted
+  sound:
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18V6L7.5 9.5Z"/><path class="waves" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/><path class="cross" d="m16 10 4 4m0-4-4 4"/></svg>',
+};
+
+// An icon-only control: the label is read out and shown as a tooltip, data-state picks the drawing.
+function iconButton(icon) {
+  const node = button('detail-icon');
+  node.innerHTML = icon;
+  return node;
+}
+
+function setIcon(node, state, label) {
+  node.dataset.state = state;
+  node.setAttribute('aria-label', label);
+  node.title = label;
+}
+
+// One video element per project, kept between visits. Its poster is the video's own first frame, saved beside it
+// under the same name (video/roady.mp4 → video/roady.jpg), so the hero does not change picture when playback starts.
+const videos = new Map();
+function videoFor(panel) {
   const source = panel.dataset.video;
-  if (source) {
-    const video = element('video', 'detail-media');
-    video.src = source;
-    if (pictures[0]) video.poster = pictures[0];
+  if (!source) return null;
+  let video = videos.get(source);
+  if (!video) {
+    video = element('video', 'detail-media');
+    video.poster = source.replace(/\.\w+$/, '.jpg');
     video.muted = true;
     video.loop = true;
     video.playsInline = true;
     video.preload = 'metadata';
-    return { element: video, video, play: () => video.play().catch(() => {}), pause: () => video.pause() };
+    video.src = source;
+    videos.set(source, video);
+  }
+  return video;
+}
+
+// Fetch ahead of the click so the hero plays at once: the header when the project's panel opens,
+// the opening seconds once the pointer reaches the detail button.
+function warmVideo(panel, eager) {
+  if (navigator.connection?.saveData) return;
+  const video = videoFor(panel);
+  if (video && eager) video.preload = 'auto';
+}
+
+/* The hero's moving picture: the panel's data-video file, or its gallery as a slideshow until there is one. */
+function createMedia(panel) {
+  const pictures = [...panel.querySelectorAll('.gallery img')].map((picture) => picture.getAttribute('src'));
+  const video = videoFor(panel);
+  if (video) {
+    // every visit starts from the top, without sound; it rewinds on the way out so the next one opens on the first frame
+    const rewind = () => {
+      if (video.currentTime) video.currentTime = 0;
+    };
+    video.preload = 'auto';
+    video.muted = true;
+    rewind();
+    return {
+      element: video,
+      video,
+      play: () => video.play().catch(() => {}),
+      pause: () => video.pause(),
+      leave() {
+        video.pause();
+        rewind();
+      },
+    };
   }
   const reel = createReel(pictures);
   reel.canvas.className = 'detail-media';
@@ -83,6 +142,9 @@ function createMedia(panel) {
       requestAnimationFrame(tick);
     },
     pause() {
+      playing = false;
+    },
+    leave() {
       playing = false;
     },
   };
@@ -470,25 +532,28 @@ function buildDetail(panel, id, scroller, reduceMotion) {
   const hero = element('section', 'detail-hero');
   const media = createMedia(panel);
   const controls = element('div', 'detail-controls');
-  const toggle = button();
+  const toggle = iconButton(ICON.toggle);
   controls.append(toggle);
   let wanted = !reduceMotion;
   let inView = true;
   function sync() {
     if (wanted && inView) media.play();
     else media.pause();
-    toggle.textContent = wanted ? '일시정지' : '재생';
+    setIcon(toggle, wanted ? 'playing' : 'paused', wanted ? '일시정지' : '재생');
   }
   toggle.addEventListener('click', () => {
     wanted = !wanted;
     sync();
   });
   if (media.video) {
-    const sound = button('', '소리 켜기');
+    const sound = iconButton(ICON.sound);
+    const showSound = () =>
+      setIcon(sound, media.video.muted ? 'muted' : 'sounding', media.video.muted ? '소리 켜기' : '소리 끄기');
     sound.addEventListener('click', () => {
       media.video.muted = !media.video.muted;
-      sound.textContent = media.video.muted ? '소리 켜기' : '소리 끄기';
+      showSound();
     });
+    showSound();
     controls.append(sound);
   }
 
@@ -561,7 +626,7 @@ function buildDetail(panel, id, scroller, reduceMotion) {
       resizeObserver.disconnect();
       viewObserver.disconnect();
       fadeObserver.disconnect();
-      media.pause();
+      media.leave();
     },
   };
 }
@@ -585,7 +650,13 @@ export function createProjectDetail({ navigate, anchors, camera }) {
   const openers = DETAIL_IDS.map((id) => {
     const opener = button('detail-open', '▶ 프로젝트 자세히보기');
     opener.addEventListener('click', () => openPortal(id, opener));
-    document.getElementById(id).querySelector('.sub').after(opener);
+    const panel = document.getElementById(id);
+    panel.querySelector('.sub').after(opener);
+    // warm the hero video: lightly while the panel is open, in earnest once the button is about to be pressed
+    new MutationObserver(() => {
+      if (panel.getAttribute('aria-hidden') === 'false') warmVideo(panel, false);
+    }).observe(panel, { attributes: true, attributeFilter: ['aria-hidden'] });
+    for (const type of ['pointerenter', 'pointerdown', 'focus']) opener.addEventListener(type, () => warmVideo(panel, true));
     return { id, button: opener };
   });
 
