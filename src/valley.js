@@ -790,15 +790,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
         water.userData.boat = r;
       },
     }); // the race raft from the game, drifting at the start
-    placeModel('models/n-croc.glb', 0.075, -1, 5, {
-      scale: 6,
-      yaw: Math.PI * 0.6,
-      flat: false,
-      setup: (r) => {
-        r.position.y = RIVER_LEVEL - 0.12;
-      },
-    });
-  } // the river map's crocodile, lurking by the bank
+  }
   // 01 about — campfire by the river
   {
     const t0 = ST('about') + AH + 0.007,
