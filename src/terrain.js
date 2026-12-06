@@ -61,6 +61,8 @@ export function nearestPath(x, z) {
   }
   return { d: Math.sqrt(bd), t: bi / PN };
 }
+// The river's surface. Land beside the channel stays above it.
+export const RIVER_LEVEL = -0.7;
 // floor height along the journey: river 0 → cave 5 → desert 2 → snow 9
 export const floorY = (p) => 5 * ss(0.27, 0.35, p) - 3 * ss(0.5, 0.56, p) + 7 * ss(0.74, 0.86, p);
 export function biome(p) {
@@ -87,6 +89,8 @@ function terrainH(x, z, np) {
   h -= w.r * (1 - ss(0, 9, d)) * 3.0; // river channel
   const flat = 1 - ss(2, 8, d);
   h = lerp(h, fy - w.r * 3.0, flat * 0.85); // keep the walkway level
+  // Lift low ground beside the channel so the river keeps one clear bank instead of spilling over the grass.
+  h = lerp(h, Math.max(h, RIVER_LEVEL + 0.5 + (n2 - 0.5) * 0.5), w.r * ss(6.5, 10, d));
   const seabed = SEA_LEVEL - 30 + (n1 - 0.5) * 7 + (n2 - 0.5) * 2;
   h = lerp(h, seabed, oceanProfile(p));
   const shore = landingProfile(p) * (1 - ss(6, 24, d));
