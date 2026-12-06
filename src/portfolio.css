@@ -126,6 +126,18 @@ h1{font:400 calc(158*var(--u))/.92 var(--font-display);letter-spacing:-.012em;wh
 .lightbox button{cursor:zoom-out;border-radius:12px}
 .lightbox img{display:block;max-width:92vw;max-height:88vh;border-radius:inherit;box-shadow:0 40px 120px rgba(0,0,0,.6)}
 
+/* contact modal: drops from the header pill (exhibits.js measures it), so the visitor keeps their place on the path */
+.contact{position:fixed;inset:var(--contact-top,76px) var(--contact-right,16px) auto auto;margin:0;width:min(calc(100% - 32px),max(340px,calc(400*var(--u))));max-height:calc(100% - var(--contact-top,76px) - 16px);transform-origin:100% 0;overflow:auto;border:1px solid var(--line);border-radius:max(16px,calc(20*var(--u)));background:rgba(11,12,24,.82);color:var(--cream);
+  backdrop-filter:blur(18px) saturate(1.2);-webkit-backdrop-filter:blur(18px) saturate(1.2);box-shadow:0 30px 90px rgba(0,0,0,.5)}
+.contact[open]{animation:rise .28s ease}
+.contact::backdrop{background:rgba(5,6,12,.32)}
+.contact-body{padding:max(22px,calc(30*var(--u))) max(22px,calc(32*var(--u))) max(24px,calc(32*var(--u)))}
+.contact h2{margin-top:max(12px,calc(14*var(--u)));font-size:max(24px,calc(30*var(--u)));line-height:1.28;font-weight:500;letter-spacing:-.01em}
+.contact p{margin-top:max(12px,calc(14*var(--u)));font-size:max(14.5px,calc(14.5*var(--u)));line-height:1.8;opacity:.9}
+.contact .close{float:right;display:grid;place-items:center;width:max(32px,calc(32*var(--u)));height:max(32px,calc(32*var(--u)));margin:-4px -6px 0 12px;border:1px solid var(--line);border-radius:50%;font-size:max(17px,calc(18*var(--u)));line-height:1;color:var(--cream-dim)}
+.contact .close:hover{background:var(--cream);color:var(--ink)}
+@keyframes rise{from{opacity:0;transform:translateY(-8px) scale(.97)}}
+
 /* journey trail */
 .trail{position:absolute;left:max(calc(44*var(--u)),env(safe-area-inset-left,0px));bottom:calc(44*var(--u));display:flex;align-items:flex-end;gap:calc(26*var(--u))}
 .trail button{position:relative;display:flex;flex-direction:column;align-items:center;gap:calc(10*var(--u));font-size:calc(11*var(--u));line-height:1.4;letter-spacing:.14em;color:var(--cream-dim);transition:color .3s}
@@ -213,4 +225,4 @@ nav{font-size:max(13.5px,calc(14*var(--u)))}
   body:not(.explore) nav a:not(.pill){display:inline-flex}
   body:not(.explore) header nav{gap:8px;font-size:12px}
 }
-@media (prefers-reduced-motion:reduce){.loader span{animation:none}.ui{transition:none}}
+@media (prefers-reduced-motion:reduce){.loader span,.contact[open]{animation:none}.ui{transition:none}}

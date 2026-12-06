@@ -4,7 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>양유정 포트폴리오</title>
-<meta name="description" content="밤의 로우폴리 계곡을 따라 걸으며 만나는 게임 클라이언트 개발자 양유정의 포트폴리오. 소개, 수상, 기술, 프로젝트, 연락처.">
+<meta name="description" content="밤의 로우폴리 계곡을 따라 걸으며 만나는 게임 · 웹 클라이언트 개발자 양유정의 포트폴리오. 소개, 수상, 기술, 프로젝트, 연락처.">
+<!-- 링크 미리보기(카카오톡, 슬랙 등). 이미지는 절대 주소여야 하고, tools/og-image.html 로 다시 만듭니다. -->
+<meta property="og:type" content="website">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="양유정 포트폴리오">
+<meta property="og:description" content="밤의 계곡을 따라 걸으며 만나는 게임 · 웹 클라이언트 개발자 양유정의 프로젝트.">
+<meta property="og:url" content="https://lemonian02.github.io/portfolio/">
+<meta property="og:image" content="https://lemonian02.github.io/portfolio/img/og-image.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="달이 뜬 밤, 계곡에서 협곡과 사막, 바다를 지나 설원의 집까지 이어지는 길">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Antonio:wght@400&family=Manrope:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
@@ -22,13 +33,13 @@
       <a href="#about" data-go="about">소개</a>
       <a href="#skills" data-go="skills">기술</a>
       <a href="#roady" data-go="roady">프로젝트</a>
-      <a class="pill" href="#home" data-go="home">연락하기</a>
+      <a class="pill" href="#home" data-contact aria-haspopup="dialog">연락하기</a>
     </nav>
   </header>
 
   <section class="hero" id="hero">
-    <h1>Made to be played.</h1>
-    <p class="cap"><b>게임 클라이언트 개발자 양유정</b><br>플레이어가 머무는 세계를 만듭니다.</p>
+    <h1>Made to be felt.</h1>
+    <p class="cap"><b>게임 · 웹 클라이언트 개발자 양유정</b><br>게임과 웹에서, 손에 닿는 경험을 만듭니다.</p>
     <p class="hint">스크롤을 내리면 앞으로 나아갑니다 ↓ &nbsp;빛나는 표시를 누르면 전시가 열립니다.</p>
     <a class="go" href="#about" id="go" data-go="about" aria-label="여정 시작"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></a>
   </section>
@@ -256,6 +267,16 @@
 </div>
 <dialog class="lightbox" id="lightbox" aria-label="전시 사진">
   <button type="button" aria-label="사진 닫기"><img alt=""></button>
+</dialog>
+<!-- 연락하기 모달: 링크는 설원의 집(#home) 전시의 .links 를 그대로 가져옵니다 -->
+<dialog class="contact" id="contact" aria-labelledby="contactTitle">
+  <div class="contact-body">
+    <button type="button" class="close" aria-label="닫기">×</button>
+    <div class="eyebrow"><i></i><span>Contact</span></div>
+    <h2 id="contactTitle">연락하기</h2>
+    <p>함께 만들고 싶은 것이 있거나 궁금한 점이 있다면 편하게 연락 주세요.</p>
+    <div class="links"></div>
+  </div>
 </dialog>
 <div class="loader" id="loader" hidden><span></span><small>세계를 만드는 중</small></div>
 
