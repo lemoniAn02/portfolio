@@ -953,33 +953,77 @@ export function createValley(container, { isMobile, reduceMotion }) {
     rb(new THREE.BoxGeometry(1.0, 0.34, 1.2), white, 0, 0.42, 0);
     rb(new THREE.BoxGeometry(1.0, 0.2, 1.2), black, 0, 0.7, 0);
     rb(new THREE.BoxGeometry(1.08, 0.12, 1.28), white, 0, 0.86, 0);
-    for (const x of [-0.28, 0.28])
-      rb(new THREE.BoxGeometry(0.2, 0.13, 0.02), hdr(0.35, 0.6, 3.0), x, 0.7, 0.61);
-    rb(new THREE.BoxGeometry(0.22, 0.09, 0.02), hdr(0.2, 0.35, 1.6), 0, 0.69, 0.61);
+    // the face, as on the real robot: one LED strip across the band — a blue ring eye at each end, an amber dot matrix between
+    const faceTex = (() => {
+      const COLS = 44,
+        ROWS = 9,
+        PITCH = 8;
+      const c = document.createElement('canvas');
+      c.width = COLS * PITCH;
+      c.height = ROWS * PITCH;
+      const x = c.getContext('2d');
+      x.fillStyle = '#0b0c11';
+      x.fillRect(0, 0, c.width, c.height);
+      const dot = (col, row, colour, radius) => {
+        x.fillStyle = colour;
+        x.beginPath();
+        x.arc((col + 0.5) * PITCH, (row + 0.5) * PITCH, radius, 0, Math.PI * 2);
+        x.fill();
+      };
+      for (let row = 0; row < ROWS; row++)
+        for (let col = 0; col < COLS; col++) {
+          const eye = col < 11 ? col : col > 32 ? col - 33 : -1;
+          if (eye >= 0) {
+            // a rounded-square ring, two dots thick
+            const d = Math.cbrt(Math.abs((eye - 5) / 5.5) ** 3 + Math.abs((row - 4) / 4.5) ** 3);
+            if (d > 0.6 && d <= 1) dot(col, row, '#5a78ff', 3.1);
+          } else if (col > 11 && col < 32 && row > 0 && row < ROWS - 1) dot(col, row, '#766938', 2.3);
+        }
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = 4;
+      return t;
+    })();
+    rb(
+      new THREE.PlaneGeometry(0.68, 0.139),
+      new THREE.MeshBasicMaterial({ map: faceTex, color: new THREE.Color(3, 3, 3) }),
+      0,
+      0.7,
+      0.602,
+    );
+    // the smile is a small paper tag hanging under the middle of the strip
     const smileTex = (() => {
       const c = document.createElement('canvas');
       c.width = 128;
-      c.height = 64;
+      c.height = 72;
       const x = c.getContext('2d');
+      x.fillStyle = '#ffffff';
+      x.strokeStyle = '#b9bac0';
+      x.lineWidth = 3;
+      x.beginPath();
+      x.roundRect(3, 3, 122, 66, 8);
+      x.fill();
+      x.stroke();
       x.strokeStyle = '#15161c';
-      x.lineWidth = 7;
+      x.lineWidth = 6;
       x.lineCap = 'round';
       x.beginPath();
-      x.arc(64, 18, 30, Math.PI * 0.2, Math.PI * 0.8);
+      x.arc(64, 14, 30, Math.PI * 0.22, Math.PI * 0.78);
       x.stroke();
       const t = new THREE.CanvasTexture(c);
       t.colorSpace = THREE.SRGBColorSpace;
       return t;
     })();
     rb(
-      new THREE.PlaneGeometry(0.3, 0.15),
+      new THREE.PlaneGeometry(0.2, 0.1125),
       new THREE.MeshBasicMaterial({ map: smileTex, transparent: true }),
-      -0.22,
-      0.42,
-      0.605,
-    );
-    rb(new THREE.BoxGeometry(0.3, 0.14, 0.08), black, 0.2, 0.36, 0.62);
-    rb(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 8), black, 0.2, 0.36, 0.68).rotation.x = Math.PI / 2;
+      0,
+      0.532,
+      0.604,
+    ).rotation.z = -0.07;
+    // the front sensor window below it, lens off to one side
+    rb(new THREE.BoxGeometry(0.28, 0.12, 0.03), black, 0, 0.36, 0.6);
+    rb(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 8), black, 0.07, 0.36, 0.64).rotation.x = Math.PI / 2;
     rb(new THREE.CylinderGeometry(0.18, 0.18, 0.1, 16), black, 0.15, 0.97, -0.1);
     rb(
       new THREE.CylinderGeometry(0.16, 0.16, 0.02, 16),
