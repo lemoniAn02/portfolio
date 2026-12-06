@@ -22,7 +22,7 @@
       <a href="#about" data-go="about">소개</a>
       <a href="#skills" data-go="skills">기술</a>
       <a href="#roady" data-go="roady">프로젝트</a>
-      <a class="pill" href="#home" data-go="home">연락하기</a>
+      <a class="pill" href="#home" data-contact aria-haspopup="dialog">연락하기</a>
     </nav>
   </header>
 
@@ -256,6 +256,16 @@
 </div>
 <dialog class="lightbox" id="lightbox" aria-label="전시 사진">
   <button type="button" aria-label="사진 닫기"><img alt=""></button>
+</dialog>
+<!-- 연락하기 모달: 링크는 설원의 집(#home) 전시의 .links 를 그대로 가져옵니다 -->
+<dialog class="contact" id="contact" aria-labelledby="contactTitle">
+  <div class="contact-body">
+    <button type="button" class="close" aria-label="닫기">×</button>
+    <div class="eyebrow"><i></i><span>Contact</span></div>
+    <h2 id="contactTitle">연락하기</h2>
+    <p>함께 만들고 싶은 것이 있거나 궁금한 점이 있다면 편하게 연락 주세요.</p>
+    <div class="links"></div>
+  </div>
 </dialog>
 <div class="loader" id="loader" hidden><span></span><small>세계를 만드는 중</small></div>
 

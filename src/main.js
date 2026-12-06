@@ -1,6 +1,6 @@
 import { clamp } from './math.js';
 import { stationById } from './stations.js';
-import { createExhibitUI, initGallery } from './exhibits.js';
+import { createExhibitUI, initContact, initGallery } from './exhibits.js';
 import { createAmbientSound } from './audio.js';
 import { moveAlongJourney } from './dive.js';
 import { createProjectDetail } from './detail.js';
@@ -22,6 +22,7 @@ const EXHIBIT_SCROLL_AWAY = 0.035;
 const ASSET_WAIT_MS = 12000;
 
 initGallery();
+initContact();
 startJourney();
 
 async function startJourney() {
@@ -67,7 +68,8 @@ async function startJourney() {
     disperse = 0;
   const ui = createExhibitUI(valley.anchors, goTo, closeExhibit);
   const detail = createProjectDetail({ navigate: goTo, anchors: valley.anchors, camera: valley.camera });
-  const dialog = document.getElementById('lightbox');
+  const dialogs = [document.getElementById('lightbox'), document.getElementById('contact')];
+  const dialogOpen = () => dialogs.some((dialog) => dialog.open);
   const go = document.getElementById('go');
 
   function closeExhibit() {
@@ -117,7 +119,7 @@ async function startJourney() {
   addEventListener(
     'wheel',
     (event) => {
-      if (detail.modal || dialog.open || event.ctrlKey || isPanelScroll(event.target)) return;
+      if (detail.modal || dialogOpen() || event.ctrlKey || isPanelScroll(event.target)) return;
       const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
       move(event.deltaY * unit * SCROLL_STEP);
     },
@@ -129,7 +131,7 @@ async function startJourney() {
     (event) => {
       const touch = event.touches[0];
       touchId =
-        event.touches.length === 1 && !detail.modal && !dialog.open && !isPanelScroll(event.target)
+        event.touches.length === 1 && !detail.modal && !dialogOpen() && !isPanelScroll(event.target)
           ? touch.identifier
           : null;
       touchY = touch?.clientY;
@@ -153,7 +155,7 @@ async function startJourney() {
   addEventListener('touchcancel', endTouch, { passive: true });
 
   addEventListener('keydown', (event) => {
-    if (dialog.open || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (dialogOpen() || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
     if (detail.modal) {
       if (event.key === 'Escape') detail.closePortal();
       return;
