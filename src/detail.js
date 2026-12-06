@@ -583,7 +583,7 @@ export function createProjectDetail({ navigate, anchors, camera }) {
 
   /* the button on each project panel */
   const openers = DETAIL_IDS.map((id) => {
-    const opener = button('detail-open', '▶ 영상 · 자세히 보기');
+    const opener = button('detail-open', '▶ 프로젝트 자세히보기');
     opener.addEventListener('click', () => openPortal(id, opener));
     document.getElementById(id).querySelector('.sub').after(opener);
     return { id, button: opener };
