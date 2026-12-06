@@ -6,9 +6,10 @@ import { createWhale } from './whale.js';
 
 export function createImmersedSea(
   center,
-  { isMobile, reduceMotion, seaCoast, seaHorizon, seaMoonDirection, seaHorizonColor },
+  { isMobile, reduceMotion, seaCoast, seaHorizon, seaMoonDirection, seaHorizonColor, mystic = false },
 ) {
-  const fog = new THREE.Color(0x133344);
+  // mystic: clear, faintly glowing water with light shafts, bubbles and sea sparkle (mood study)
+  const fog = new THREE.Color(mystic ? 0x0d566b : 0x133344);
   const geometry = new THREE.PlaneGeometry(3600, seaCoast - seaHorizon);
   geometry.rotateX(-Math.PI / 2);
   geometry.translate(center.x, SEA_LEVEL, (seaCoast + seaHorizon) / 2);
@@ -22,8 +23,9 @@ export function createImmersedSea(
         uTime: { value: 0 },
         uCenter: { value: new THREE.Vector2(center.x, center.z) },
         uDeep: { value: fog },
-        uSurface: { value: new THREE.Color(0x112c41) },
-        uLight: { value: new THREE.Color(0xa6cedb) },
+        uSurface: { value: new THREE.Color(mystic ? 0x0f4658 : 0x112c41) },
+        uLight: { value: new THREE.Color(mystic ? 0xb6f2e8 : 0xa6cedb) },
+        uGlow: { value: mystic ? 1 : 0 },
         uMoon: { value: seaMoonDirection },
         uHorizon: { value: seaHorizonColor },
         uOcean: { value: 0 },
@@ -37,7 +39,7 @@ export function createImmersedSea(
           gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }`,
       fragmentShader: `
-        uniform float uTime, uMistDensity, uOcean;
+        uniform float uTime, uMistDensity, uOcean, uGlow;
         uniform vec2 uCenter;
         uniform vec3 uDeep, uSurface, uLight, uMist, uMoon, uHorizon;
         varying vec3 vWorld;
@@ -57,6 +59,18 @@ export function createImmersedSea(
             vec3 normal = normalize(vec3(-slope.x,1.,-slope.y));
             float fresnel = pow(1. - max(0.,dot(normal,look)),4.);
             vec3 color = mix(uSurface*(.85+.22*sin(swell)),uHorizon*.72,.12+.74*fresnel);
+            if (uGlow > 0.) {
+              // Close by, the water is clear enough to look into; ripple crests wake a cold sea sparkle.
+              float near = 1. - smoothstep(8.,80.,distanceToSurface);
+              color = mix(color, vec3(.03,.27,.34), uGlow*.42*near*(1.-fresnel));
+              vec2 grid = p*2.4, cell = floor(grid);
+              float seed = fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);
+              vec2 offset = fract(grid) - .5 - (vec2(fract(seed*7.3),fract(seed*13.7))-.5)*.5;
+              float spark = smoothstep(.2,0.,length(offset))*step(.8,seed);
+              float twinkle = pow(.5+.5*sin(uTime*(1.2+seed*2.6)+seed*40.),3.);
+              float crest = smoothstep(-.2,.9,sin(ripples));
+              color += vec3(.2,.9,.95)*spark*twinkle*crest*uGlow*1.5*(1.-smoothstep(30.,105.,distanceToSurface))*smoothstep(.1,1.,uOcean);
+            }
             vec3 halfAngle = normalize(uMoon + look);
             float spec = max(0.,dot(normal,halfAngle));
             float reflection = (pow(spec,38.)*.16 + pow(spec,150.)*.42)*smoothstep(.1,1.,uOcean);
@@ -71,6 +85,7 @@ export function createImmersedSea(
           vec2 lightOffset = (p - vec2(3., -12.)) * vec2(.044,.028);
           float litWater = exp(-dot(lightOffset,lightOffset));
           float light = (.075 + .17*ripple + .20*litWater)*(.57 + .43*abs(look.y));
+          light = light*(1.+uGlow*.7) + uGlow*.22*pow(ripple,4.)*(.4+litWater);
           vec3 color = mix(uDeep,uLight,light);
           gl_FragColor = vec4(mix(color,uDeep,smoothstep(10.,86.,distanceToSurface)),1.);
         }`,
@@ -98,6 +113,7 @@ export function createImmersedSea(
     new THREE.ShaderMaterial({
       transparent: true,
       depthWrite: false,
+      blending: mystic ? THREE.AdditiveBlending : THREE.NormalBlending,
       uniforms: {
         uTime: { value: 0 },
         uDepth: { value: 0 },
@@ -105,12 +121,14 @@ export function createImmersedSea(
         uBox: { value: moteBox },
         uEye: { value: new THREE.Vector3() },
         uSurface: { value: SEA_LEVEL },
+        uGlow: { value: mystic ? 1 : 0 },
       },
       vertexShader: `
         attribute float aPhase;
-        uniform float uTime, uDepth, uPixelRatio, uSurface;
+        uniform float uTime, uDepth, uPixelRatio, uSurface, uGlow;
         uniform vec3 uBox, uEye;
         varying float vAlpha;
+        varying vec3 vTint;
         void main() {
           vec3 p = mod(position - uEye + uBox * .5, uBox) - uBox * .5 + uEye;
           p.x += sin(aPhase * 19. + uTime * .34) * .34;
@@ -120,13 +138,23 @@ export function createImmersedSea(
           vAlpha = uDepth * (.25 + aPhase * .26) * smoothstep(1., 3., depth) * (1. - smoothstep(8., 26., depth));
           vAlpha *= smoothstep(.3, 1.2, uSurface - p.y);
           gl_PointSize = clamp((18. + aPhase * 14.) / depth, 1.0, 5.0) * uPixelRatio;
+          vTint = vec3(.36, .61, .62);
+          if (uGlow > 0.) {
+            // living light: most motes glow sea-green, a few rose and violet, each breathing at its own pace
+            float kind = fract(aPhase * 7.31);
+            vTint = kind > .86 ? vec3(1.,.62,.82) : kind > .72 ? vec3(.7,.66,1.) : vec3(.42,.95,.9);
+            float breath = .35 + .65 * pow(.5 + .5 * sin(uTime * (.7 + aPhase * 1.6) + aPhase * 40.), 2.);
+            vAlpha *= 2.6 * breath;
+            gl_PointSize *= 1.5;
+          }
           gl_Position = projectionMatrix * view;
         }`,
       fragmentShader: `
         varying float vAlpha;
+        varying vec3 vTint;
         void main() {
           float circle = 1. - smoothstep(.13, .5, length(gl_PointCoord - .5));
-          gl_FragColor = vec4(.36, .61, .62, circle * vAlpha);
+          gl_FragColor = vec4(vTint, circle * vAlpha);
         }`,
     }),
   );
@@ -134,6 +162,108 @@ export function createImmersedSea(
   const group = new THREE.Group();
   group.add(surface, motes);
   group.visible = false;
+
+  // Bubbles rise past the camera, and shafts of moonlight fan down from where the moon sits above the water.
+  let bubbles, shafts;
+  if (mystic) {
+    const bubbleBox = new THREE.Vector3(46, 34, 46);
+    const bubbleCount = isMobile ? 70 : 150;
+    const bubblePositions = new Float32Array(bubbleCount * 3);
+    const bubblePhases = new Float32Array(bubbleCount);
+    for (let i = 0; i < bubbleCount; i++) {
+      bubblePositions[i * 3] = fract(i * 0.731) * bubbleBox.x;
+      bubblePositions[i * 3 + 1] = fract(i * 0.387) * bubbleBox.y;
+      bubblePositions[i * 3 + 2] = fract(i * 0.569) * bubbleBox.z;
+      bubblePhases[i] = fract(i * 0.277);
+    }
+    const bubbleGeometry = new THREE.BufferGeometry();
+    bubbleGeometry.setAttribute('position', new THREE.BufferAttribute(bubblePositions, 3));
+    bubbleGeometry.setAttribute('aPhase', new THREE.BufferAttribute(bubblePhases, 1));
+    bubbles = new THREE.Points(
+      bubbleGeometry,
+      new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uTime: { value: 0 },
+          uDepth: { value: 0 },
+          uPixelRatio: { value: 1 },
+          uBox: { value: bubbleBox },
+          uEye: { value: new THREE.Vector3() },
+          uSurface: { value: SEA_LEVEL },
+        },
+        vertexShader: `
+          attribute float aPhase;
+          uniform float uTime, uDepth, uPixelRatio, uSurface;
+          uniform vec3 uBox, uEye;
+          varying float vAlpha;
+          void main() {
+            vec3 p = position;
+            p.y += uTime * (.7 + aPhase * 1.5);
+            p = mod(p - uEye + uBox * .5, uBox) - uBox * .5 + uEye;
+            p.x += sin(aPhase * 31. + uTime * (.9 + aPhase)) * .28;
+            p.z += cos(aPhase * 17. + uTime * (.7 + aPhase)) * .28;
+            vec4 view = viewMatrix * vec4(p, 1.);
+            float depth = max(.5, -view.z);
+            vAlpha = uDepth * (.45 + aPhase * .5) * smoothstep(1.2, 3.5, depth) * (1. - smoothstep(12., 24., depth));
+            vAlpha *= smoothstep(.2, 1.5, uSurface - p.y);
+            gl_PointSize = clamp((34. + aPhase * aPhase * 120.) / depth, 2., 26.) * uPixelRatio;
+            gl_Position = projectionMatrix * view;
+          }`,
+        fragmentShader: `
+          varying float vAlpha;
+          void main() {
+            vec2 uv = gl_PointCoord - .5;
+            float r = length(uv) * 2.;
+            if (r > 1.) discard;
+            float rim = smoothstep(.55, .92, r) * (1. - smoothstep(.92, 1., r));
+            vec2 spot = uv - vec2(-.17, -.19);
+            float shine = exp(-dot(spot, spot) * 110.);
+            float a = (rim * .5 + shine * .95 + .05) * vAlpha;
+            gl_FragColor = vec4(vec3(.72, .97, 1.) * a, a);
+          }`,
+      }),
+    );
+    bubbles.frustumCulled = false;
+    shafts = new THREE.Mesh(
+      new THREE.SphereGeometry(40, 24, 16),
+      new THREE.ShaderMaterial({
+        side: THREE.BackSide,
+        transparent: true,
+        depthWrite: false,
+        depthTest: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: { uTime: { value: 0 }, uDepth: { value: 0 }, uMoon: { value: seaMoonDirection } },
+        vertexShader: `
+          varying vec3 vDirection;
+          void main() {
+            vDirection = position;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.);
+          }`,
+        fragmentShader: `
+          uniform float uTime, uDepth;
+          uniform vec3 uMoon;
+          varying vec3 vDirection;
+          void main() {
+            vec3 d = normalize(vDirection);
+            vec3 source = normalize(vec3(uMoon.x, .62, uMoon.z));
+            vec3 across = normalize(cross(source, vec3(0., 1., 0.)));
+            vec3 along = cross(source, across);
+            float angle = atan(dot(d, across), dot(d, along));
+            float toward = max(0., dot(d, source));
+            float rays = pow(.5 + .5 * sin(angle * 11. + 2.3 * sin(angle * 3. + uTime * .19) + uTime * .11), 4.) * .6
+              + pow(.5 + .5 * sin(angle * 27. + 1.4 * sin(angle * 7. - uTime * .13) - uTime * .16), 7.) * .4;
+            rays *= .55 + .45 * sin(angle * 2. + uTime * .07);
+            float reach = pow(toward, 2.) * smoothstep(-.5, .4, d.y);
+            gl_FragColor = vec4(vec3(.2, .74, .78) * rays * reach * uDepth * .3, 1.);
+          }`,
+      }),
+    );
+    shafts.frustumCulled = false;
+    shafts.renderOrder = 5;
+    group.add(bubbles, shafts);
+  }
 
   return {
     group,
@@ -150,6 +280,13 @@ export function createImmersedSea(
       motes.material.uniforms.uDepth.value = depth;
       motes.material.uniforms.uEye.value.copy(eye);
       motes.material.uniforms.uPixelRatio.value = pixelRatio;
+      if (!mystic) return;
+      bubbles.visible = shafts.visible = depth > 0;
+      bubbles.material.uniforms.uTime.value = shafts.material.uniforms.uTime.value = motes.material.uniforms.uTime.value;
+      bubbles.material.uniforms.uDepth.value = shafts.material.uniforms.uDepth.value = depth;
+      bubbles.material.uniforms.uEye.value.copy(eye);
+      bubbles.material.uniforms.uPixelRatio.value = pixelRatio;
+      shafts.position.copy(eye);
     },
   };
 }

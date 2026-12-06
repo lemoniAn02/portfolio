@@ -36,6 +36,7 @@ const BLOOM_SCALE = 0.75;
 const MOOD = new URLSearchParams(location.search).get('mood');
 const DAYBREAK = MOOD === '1';
 const CLEAR_NIGHT = MOOD === '2';
+const MYSTIC_SEA = MOOD !== null; // any mood: the sea turns clear and faintly luminous, above and below the surface
 
 export function createValley(container, { isMobile, reduceMotion }) {
   const canvas = document.createElement('canvas');
@@ -137,6 +138,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
     seaHorizon,
     seaMoonDirection,
     seaHorizonColor,
+    mystic: MYSTIC_SEA,
   });
   const seaLife = createSeaLife(pathXZ, loadModel, { isMobile, reduceMotion });
   scene.add(immersedWater.group, seaLife.group);
@@ -173,10 +175,11 @@ export function createValley(container, { isMobile, reduceMotion }) {
         uCloudLit: { value: C(0xffffff) },
         uCloudShade: { value: C(0x86aee2) },
         uCloudAmount: { value: 0 },
+        uMystic: { value: MYSTIC_SEA ? 1 : 0 },
       },
       vertexShader: `varying vec3 vW; void main(){ vW=(modelMatrix*vec4(position,1.)).xyz-cameraPosition; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
       fragmentShader: `uniform vec3 cTop,cMid,cHor,cGlow,uWaterFog,uSeaHorizon,uSeaMoon,uSun,uSunColor,uCloudLit,uCloudShade;
-      uniform float uDepth,uOcean,uTime,uNight,uSunAmount,uCloudAmount; varying vec3 vW;
+      uniform float uDepth,uOcean,uTime,uNight,uSunAmount,uCloudAmount,uMystic; varying vec3 vW;
       float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y); }
       float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*vn(p); p=p*2.03+vec2(17.,9.); a*=.5; } return s; }
@@ -203,6 +206,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
       seaSky+=vec3(.070,.093,.129)*pow(max(0.,dot(d,uSeaMoon)),36.)*smoothstep(-.03,.12,h);
       c=mix(c,seaSky,uOcean);
       vec3 water=uWaterFog*mix(.64,1.13,smoothstep(-.65,.4,h));
+      water=mix(water,uWaterFog*mix(.42,1.,smoothstep(-.75,.02,h)),uMystic);
       float window=pow(max(0.,dot(d,normalize(vec3(.13,.32,-1.)))),5.)*smoothstep(-.48,.46,h);
       float shafts=.52+.24*cos(d.x*29.+h*10.)+.13*cos(d.x*43.-h*17.);
       water+=vec3(.007,.021,.032)*window*shafts;
