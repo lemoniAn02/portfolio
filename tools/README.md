@@ -47,6 +47,18 @@ python tools/glbinfo.py models
 
 `models/i-humpback.glb`는 Innerscene의 혹등고래 모델(CC0)입니다. 이 포트폴리오에 맞게 텍스처를 최대 768px로 줄였고, 수영할 때 꼬리가 움직이도록 셰이더에서 변형합니다. [원본 모델과 라이선스](https://www.innerscene.com/tools/library/3d-parts/humpback-whale-f5dfba16)
 
+## 링크 미리보기 이미지 (`og-image.html`)
+
+카카오톡 · 슬랙 등에 링크를 붙였을 때 보이는 `img/og-image.jpg`(1200×630)의 원본입니다. 계곡 → 와이어 협곡 → 사막 → 달빛 바다 → 설원의 집으로 이어지는 여정을 SVG로 그린 컨셉 이미지이고, 문구는 파일 안 `.title`에서 고칩니다.
+
+로컬 서버를 켠 채 Chrome 헤드리스로 캡처한 뒤 JPEG로 저장합니다.
+
+```powershell
+& "C:\Program Files\Google\Chrome\Application\chrome.exe" --headless --window-size=1200,630 --virtual-time-budget=5000 --screenshot=og-image.png http://localhost:8765/tools/og-image.html
+```
+
+배포 뒤에도 메신저는 예전 이미지를 한동안 기억합니다. 카카오톡은 [공유 디버거](https://developers.kakao.com/tool/debugger/sharing)에서 캐시를 지웁니다.
+
 ## `build_artifact.py`
 
 ```powershell

@@ -20,13 +20,33 @@ export function initGallery() {
   dialog.addEventListener('close', () => opener?.focus({ preventScroll: true }));
 }
 
+// The header pill opens contact details right under itself, so asking for them never costs the visitor their spot on the path.
+export function initContact() {
+  const dialog = document.getElementById('contact');
+  const opener = document.querySelector('[data-contact]');
+  const place = () => {
+    const pill = opener.getBoundingClientRect();
+    dialog.style.setProperty('--contact-top', Math.round(pill.bottom + 10) + 'px');
+    dialog.style.setProperty('--contact-right', Math.max(16, Math.round(innerWidth - pill.right)) + 'px');
+  };
+  dialog.querySelector('.links').replaceWith(document.querySelector('#home .links').cloneNode(true));
+  opener.addEventListener('click', (event) => {
+    event.preventDefault();
+    place();
+    dialog.showModal();
+  });
+  addEventListener('resize', () => dialog.open && place());
+  dialog.addEventListener('click', (event) => {
+    if (event.target === dialog || event.target.closest('.close')) dialog.close();
+  });
+}
+
 export function createExhibitUI(anchors, navigate, closeExhibit) {
   const ui = document.getElementById('ui');
   const hero = document.getElementById('hero');
   const trail = document.getElementById('trail');
   const fill = document.getElementById('trailFill');
   const hotspotList = document.getElementById('hots');
-  const lightbox = document.getElementById('lightbox');
   const navLinks = [...ui.querySelectorAll('header [data-go]')];
   const availableStations = stations.filter(
     (station) => !station.landmark || document.getElementById(station.id),
@@ -92,7 +112,7 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
     navigate(control.dataset.go);
   });
   addEventListener('pointerdown', (event) => {
-    if (lightbox.open) return;
+    if (document.querySelector('dialog[open]')) return;
     if (!event.target.closest('.panel, .hot, header, .trail, .corner, .detail-ui')) closeExhibit();
   });
 
