@@ -19,11 +19,10 @@ import { createImmersedSea, createSeaLife } from './immersed.js';
 import { createModelLoader } from './models.js';
 import { clamp, rnd, rr, ss, vnoise } from './math.js';
 import { stationById } from './stations.js';
-import { biome, createTerrain, floorY, nearestPath, pathXZ } from './terrain.js';
+import { RIVER_LEVEL, biome, createTerrain, floorY, nearestPath, pathXZ } from './terrain.js';
 
 const ST = (id) => stationById[id].t;
 const CAM_H = 2.6;
-const RIVER_LEVEL = -0.7;
 const AH = 0.016; // Keep exhibits ahead of their stops in the camera's view.
 const C = (hex) => new THREE.Color(hex);
 const MOBILE_PIXEL_LIMIT = 2_400_000;
