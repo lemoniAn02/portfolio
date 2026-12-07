@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { IMMERSION_DEPTH, RAFT_DEPARTURE, RAFT_LANDING, SEA_LEVEL } from './dive.js';
 import { clamp } from '../lib/math.js';
-import { stationById } from '../data/stations.js';
+import { stationT } from '../data/stations.js';
 import { createWhale } from './whale.js';
 
 export function createImmersedSea(
@@ -282,6 +282,10 @@ export function createImmersedSea(
 function fract(value) {
   return value - Math.floor(value);
 }
+
+// the stretch of the journey where the raft and the whale are worth drawing
+const SEA_LIFE_FROM = 0.64,
+  SEA_LIFE_TO = 0.93;
 
 export function createSeaLife(path, loadModel, { isMobile, reduceMotion }) {
   const group = new THREE.Group();
@@ -311,7 +315,7 @@ export function createSeaLife(path, loadModel, { isMobile, reduceMotion }) {
   );
   raft.add(wake);
 
-  const whaleStop = stationById.immersed.t;
+  const whaleStop = stationT('immersed');
   const whaleCenter = path.getPointAt(whaleStop);
   const forward = path.getTangentAt(whaleStop);
   const right = new THREE.Vector3(-forward.z, 0, forward.x);
@@ -323,7 +327,7 @@ export function createSeaLife(path, loadModel, { isMobile, reduceMotion }) {
   return {
     group,
     update(progress, time, speed, exhibitOpen) {
-      group.visible = progress > 0.64 && progress < 0.93;
+      group.visible = progress > SEA_LIFE_FROM && progress < SEA_LIFE_TO;
       if (!group.visible) {
         enteredAt = null;
         return;
@@ -344,7 +348,7 @@ export function createSeaLife(path, loadModel, { isMobile, reduceMotion }) {
       wake.material.opacity = sailing ? Math.min(speed * 3.8, 0.46) : 0;
 
       // The whale is already there on the way down, so it comes into view below the camera.
-      const watching = progress > stationById.immersed.t - 0.03 && progress < RAFT_LANDING;
+      const watching = progress > whaleStop - 0.03 && progress < RAFT_LANDING;
       if (!watching) enteredAt = null;
       else if (enteredAt === null || exhibitOpen) enteredAt = time;
       whale.body.visible = watching;

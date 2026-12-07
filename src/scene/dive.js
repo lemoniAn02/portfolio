@@ -1,5 +1,5 @@
 import { clamp, ss } from '../lib/math.js';
-import { stationById } from '../data/stations.js';
+import { stationT as stop } from '../data/stations.js';
 
 export const SEA_LEVEL = 1.4;
 export const IMMERSION_DEPTH = 18;
@@ -9,10 +9,9 @@ export const RAFT_LANDING = 0.838;
 const APPROACH_EXTENSION = 240;
 const SAILING_EXTENSION = 280;
 export const OCEAN_EXTENSION = APPROACH_EXTENSION + SAILING_EXTENSION;
-const OCEAN_START = 0.699;
+export const OCEAN_START = 0.699;
 const OCEAN_END = 0.85;
-const diveStop = stationById.immersed.t;
-const stop = (id) => stationById[id].t;
+const diveStop = stop('immersed');
 // Scroll input spent on each leg of the journey: [progress the leg ends at, input it costs].
 // Legs are tuned to feel alike, so short stretches slow down and the open sea speeds up.
 const LEGS = [
