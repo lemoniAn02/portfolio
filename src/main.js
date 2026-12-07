@@ -30,19 +30,36 @@ async function startJourney() {
   const container = document.querySelector('.js-canvas-container');
   const isMobile = matchMedia('(max-width: 820px), (pointer: coarse)').matches;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  loader.hidden = false;
+  // The loading scene is in the page from the first paint, so the static fallback underneath never flashes.
+  // The loading scene follows window.loaderProgress (read by src/loader.js); once ready, it opens out of the way.
+  const reportProgress = (value) => (window.loaderProgress = Math.max(window.loaderProgress || 0, value));
+  reportProgress(0.15);
+  let loaderDone = false;
+  const hideLoader = (open) => {
+    if (loader.hidden || loaderDone) return;
+    loaderDone = true;
+    reportProgress(1);
+    if (!open || reduceMotion) loader.hidden = true;
+    else if (window.openLoader) window.openLoader();
+    else {
+      loader.classList.add('out');
+      setTimeout(() => (loader.hidden = true), 800);
+    }
+  };
 
   let valley;
   try {
     const { createValley } = await import('./valley.js');
+    reportProgress(0.3);
     valley = createValley(container, { isMobile, reduceMotion });
   } catch (error) {
     console.warn('3D 전시를 초기화하지 못했습니다.', error);
     container.replaceChildren();
-  } finally {
-    loader.hidden = true;
   }
-  if (!valley) return;
+  if (!valley) {
+    hideLoader(false);
+    return;
+  }
 
   const AudioContext = window.AudioContext || window.webkitAudioContext;
   const ambient = AudioContext ? createAmbientSound(AudioContext) : null;
@@ -178,13 +195,22 @@ async function startJourney() {
 
   addEventListener('resize', valley.resize);
   document.body.classList.add('explore');
-  loader.hidden = false;
   goTo(location.hash.slice(1), false);
   detail.restore();
   if (reduceMotion) progress = target;
 
+  // The bird on the opening title (src/loader.js) flies off into the canyon when the journey starts, and is back
+  // on the title when the journey returns to the start. It flies toward the middle of the view, far ahead.
+  let journeyAway = false;
+  function vanishingPoint() {
+    const camera = valley.camera;
+    const ahead = camera.position.clone().addScaledVector(camera.getWorldDirection(camera.position.clone()), 400).project(camera);
+    return { x: ((ahead.x + 1) / 2) * innerWidth, y: ((1 - ahead.y) / 2) * innerHeight };
+  }
+
   const started = performance.now();
-  let lastFrame = started;
+  let lastFrame = started,
+    revealed = false;
   function frame(now) {
     const dt = Math.max(0.001, Math.min(0.05, (now - lastFrame) / 1000));
     lastFrame = now;
@@ -215,8 +241,14 @@ async function startJourney() {
     });
     ambient?.muffle(hoveringStart ? 1 : submerged);
     ui.update(progress, openId, valley.camera, submerged);
-    if (!loader.hidden && (valley.assetsReady || now - started > ASSET_WAIT_MS)) {
-      loader.hidden = true;
+    if (journeyAway ? progress < 0.004 : progress > 0.006) {
+      journeyAway = !journeyAway;
+      dispatchEvent(new CustomEvent('journey', { detail: { away: journeyAway, to: vanishingPoint() } }));
+    }
+    if (!revealed) reportProgress(0.3 + 0.7 * valley.assetsProgress);
+    if (!revealed && (valley.assetsReady || now - started > ASSET_WAIT_MS)) {
+      revealed = true;
+      hideLoader(true);
       ui.show();
     }
     requestAnimationFrame(frame);
