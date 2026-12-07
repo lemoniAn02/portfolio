@@ -149,6 +149,12 @@ export function createValley(container, { isMobile, reduceMotion }) {
         cMid: { value: C(0x2a2e74) },
         cHor: { value: C(0x6b5a8e) },
         cGlow: { value: C(0xb98a86) },
+        // dusk at the start of the walk, the same rose and lavender as the loading scene; fades out on the way to the campfire
+        uDusk: { value: 1 },
+        cDuskMid: { value: C(0x4a3f7c) },
+        cDuskHor: { value: C(0xa8738a) },
+        cDuskGlow: { value: C(0xe8a690) },
+        cDuskCloud: { value: C(0xd6a4b8) },
         uDepth: { value: 0 },
         uWaterFog: { value: immersedWater.fog },
         uOcean: { value: 0 },
@@ -160,14 +166,15 @@ export function createValley(container, { isMobile, reduceMotion }) {
         uCloudAmount: { value: CLOUD_AMOUNT },
       },
       vertexShader: `varying vec3 vW; void main(){ vW=(modelMatrix*vec4(position,1.)).xyz-cameraPosition; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-      fragmentShader: `uniform vec3 cTop,cMid,cHor,cGlow,uWaterFog,uSeaHorizon,uSeaMoon,uCloudLit,uCloudShade;
-      uniform float uDepth,uOcean,uTime,uCloudAmount; varying vec3 vW;
+      fragmentShader: `uniform vec3 cTop,cMid,cHor,cGlow,cDuskMid,cDuskHor,cDuskGlow,cDuskCloud,uWaterFog,uSeaHorizon,uSeaMoon,uCloudLit,uCloudShade;
+      uniform float uDepth,uOcean,uTime,uCloudAmount,uDusk; varying vec3 vW;
       float h21(vec2 p){ p=fract(p*vec2(123.34,456.21)); p+=dot(p,p+45.32); return fract(p.x*p.y); }
       float vn(vec2 p){ vec2 i=floor(p),f=fract(p); f=f*f*(3.-2.*f); return mix(mix(h21(i),h21(i+vec2(1.,0.)),f.x),mix(h21(i+vec2(0.,1.)),h21(i+vec2(1.,1.)),f.x),f.y); }
       float fbm(vec2 p){ float a=.5,s=0.; for(int i=0;i<5;i++){ s+=a*vn(p); p=p*2.03+vec2(17.,9.); a*=.5; } return s; }
       void main(){ vec3 d=normalize(vW); float h=d.y;
-      vec3 c=mix(cHor,cMid,smoothstep(-.02,.28,h)); c=mix(c,cTop,smoothstep(.22,.85,h));
-      float band=exp(-pow((h-.02)*22.,2.)); c=mix(c,cGlow,band*.35);
+      vec3 hor=mix(cHor,cDuskHor,uDusk),mid=mix(cMid,cDuskMid,uDusk*.7),glow=mix(cGlow,cDuskGlow,uDusk);
+      vec3 c=mix(hor,mid,smoothstep(-.02,.28+.08*uDusk,h)); c=mix(c,cTop,smoothstep(.22,.85,h));
+      float band=exp(-pow((h-.02)*(22.-10.*uDusk),2.)); c=mix(c,glow,band*(.35+.3*uDusk));
       float moonside=pow(max(0.,dot(d,normalize(vec3(-.35,.42,-.84)))),8.)*.18; c+=moonside;
       // moonlit cumulus: towers piled up from the horizon, plus loose puffs higher in the sky
       if(uCloudAmount>.01 && h>-.04){ float az=atan(d.x,-d.z); vec2 uv=vec2(az*4.2,h*9.); float drift=uTime*.006;
@@ -177,12 +184,13 @@ export function createValley(container, { isMobile, reduceMotion }) {
         float tower=smoothstep(crest,crest-.012,h);
         float billow=fbm(uv*2.6+vec2(drift*1.3,11.));
         float lit=smoothstep(.4,.5,billow*.8+(h/max(crest,.01))*.36);
-        vec3 cc=mix(uCloudShade,uCloudLit,lit); cc=mix(cHor,cc,smoothstep(-.03,.07,h));
+        vec3 cl=mix(uCloudLit,cDuskCloud,uDusk*.6);
+        vec3 cc=mix(uCloudShade,cl,lit); cc=mix(hor,cc,smoothstep(-.03,.07,h));
         c=mix(c,cc,tower*uCloudAmount);
         vec2 pv=vec2(az*3.1+9.,h*13.+2.); float pn=fbm(pv+vec2(drift*2.,0.));
         float puff=smoothstep(.64,.68,pn)*smoothstep(.2,.3,h)*(1.-smoothstep(.5,.72,h));
         float plit=smoothstep(-.01,.03,pn-fbm(pv+vec2(drift*2.,-.16)));
-        c=mix(c,mix(uCloudShade,uCloudLit,.35+.65*plit),puff*uCloudAmount*.92); }
+        c=mix(c,mix(uCloudShade,cl,.35+.65*plit),puff*uCloudAmount*.92); }
       vec3 seaSky=mix(uSeaHorizon,vec3(.009,.019,.047),smoothstep(0.,.63,h));
       seaSky+=vec3(.070,.093,.129)*pow(max(0.,dot(d,uSeaMoon)),36.)*smoothstep(-.03,.12,h);
       c=mix(c,seaSky,uOcean);
@@ -1559,6 +1567,8 @@ export function createValley(container, { isMobile, reduceMotion }) {
   };
   const HEMI = { r: C(0x8a92d6), c: C(0x6a62b0), s: C(0xd0a888), n: C(0x9aa8e0) };
   const waterLight = C(0x8db7bd);
+  const DUSK_FOG = C(0x6a4f78),
+    DUSK_LIGHT = C(0xe0aab0);
   const _p = new THREE.Vector3(),
     _l = new THREE.Vector3(),
     _fog = new THREE.Color();
@@ -1630,6 +1640,8 @@ export function createValley(container, { isMobile, reduceMotion }) {
     const submerged = dive > 0 ? ss(-0.1, 1.15, SEA_LEVEL - camera.position.y) : 0;
     sky.material.uniforms.uDepth.value = submerged;
     sky.material.uniforms.uOcean.value = ocean;
+    const dusk = 1 - ss(0.015, 0.11, progress);
+    sky.material.uniforms.uDusk.value = dusk;
     oceanMoonPosition.copy(camera.position).addScaledVector(seaMoonDirection, 980);
     moon.position.copy(valleyMoonPosition).lerp(oceanMoonPosition, ocean);
     sky.material.uniforms.uCloudAmount.value = CLOUD_AMOUNT * (1 - ocean);
@@ -1653,7 +1665,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
       _fog.b += FOG[k][0].b * w[k];
       fd += FOG[k][1] * w[k];
     }
-    scene.fog.color.copy(_fog).lerp(seaHorizonColor, ocean).lerp(immersedWater.fog, submerged);
+    scene.fog.color.copy(_fog.lerp(DUSK_FOG, dusk * 0.4)).lerp(seaHorizonColor, ocean).lerp(immersedWater.fog, submerged);
     scene.fog.density = fd + submerged * 0.035;
     immersedWater.update({
       nearby: progress > 0.55,
@@ -1675,7 +1687,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
       hemi.color.g += HEMI[k].g * w[k];
       hemi.color.b += HEMI[k].b * w[k];
     }
-    hemi.color.lerp(waterLight, submerged);
+    hemi.color.lerp(DUSK_LIGHT, dusk * 0.3).lerp(waterLight, submerged);
     // props
     for (const o of spinners) {
       o.rotation.y = time * o.userData.spin;
