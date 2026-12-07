@@ -158,27 +158,30 @@ h1{font:400 calc(158*var(--u))/.92 var(--font-display);letter-spacing:-.012em;wh
 .sound .w{transition:opacity .3s}.sound[aria-pressed=false] .w{opacity:0}
 .sound[aria-pressed=true] .x{opacity:0}
 
-/* Loading scene: a moon rises over a still horizon as the valley loads (--p, 0 – 1, set by the inline script in index.html). */
+/* Loading scene: a moon rises over a still sea at dusk as the valley loads (--p, 0 – 1, set by the inline script in index.html,
+   which also draws the moonlight glinting on the water). Low on the horizon the moon is warmer and veiled by haze. */
 .loader{--p:0;--m:max(56px,calc(96*var(--u)));position:fixed;inset:0;z-index:3;overflow:hidden;transition:opacity .8s ease;
-  background:linear-gradient(#06070e,#0c0f22 50%,#171d42 58%,#0a0c1b 58%,#06070e)}
+  background:linear-gradient(#17153a,#2c2658 30%,#5a4677 48%,#a8738a 58%,#3b2c52 58%)}
 .loader.out{opacity:0;pointer-events:none}
 .loader-sky{position:absolute;left:0;right:0;top:0;height:58%;overflow:hidden}
 .loader-sky::before{content:"";position:absolute;left:50%;bottom:0;width:140vmax;height:70vmax;transform:translate(-50%,50%);
-  background:radial-gradient(closest-side,rgba(191,200,255,.2),transparent);opacity:var(--p)}
-.loader-sky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
-  background:linear-gradient(90deg,transparent,rgba(245,239,226,.3) 25%,rgba(245,239,226,.3) 75%,transparent)}
+  background:radial-gradient(closest-side,rgba(255,206,178,.3),rgba(232,160,170,.12) 50%,transparent);opacity:calc(.35 + var(--p)*.65)}
 .loader-moon{position:absolute;left:50%;bottom:0;width:var(--m);height:var(--m);margin-left:calc(var(--m)/-2);border-radius:50%;
-  background:radial-gradient(circle at 38% 36%,#fffbf2,#efe6d2 62%,#d9cdb4);
-  box-shadow:0 0 calc(var(--m)*.5) rgba(245,239,226,.35),0 0 calc(var(--m)*1.5) rgba(191,200,255,.2);
+  background:radial-gradient(ellipse 34% 22% at 36% 44%,rgba(150,142,130,.17),transparent 72%),radial-gradient(ellipse 26% 30% at 62% 58%,rgba(150,142,130,.13),transparent 72%),
+    radial-gradient(ellipse 22% 14% at 46% 74%,rgba(150,142,130,.1),transparent 72%),radial-gradient(circle at 44% 40%,#fffaf2,#fbeedb 58%,#ecd3b8);
+  box-shadow:0 0 calc(var(--m)*.3) rgba(255,228,200,.45),0 0 calc(var(--m)*.9) rgba(255,190,170,.18);opacity:calc(.82 + var(--p)*.18);
   transform:translateY(calc(105% - var(--p)*(105% + 24vh)))}
-.loader-water{position:absolute;left:0;right:0;top:58%;bottom:0;overflow:hidden}
-.loader-glint{position:absolute;left:50%;top:2px;width:calc(var(--m)*1.6);margin-left:calc(var(--m)*-.8);height:calc(var(--p)*30vh);
-  background:repeating-linear-gradient(rgba(245,239,226,.55) 0 2px,transparent 2px 8px);
-  -webkit-mask:radial-gradient(50% 100% at 50% 0,#000 25%,transparent);mask:radial-gradient(50% 100% at 50% 0,#000 25%,transparent);
-  opacity:calc(var(--p)*.85);animation:glint 2.6s ease-in-out infinite alternate}
-.loader small{position:absolute;left:0;right:0;bottom:max(36px,9vh);text-align:center;font-size:max(11.5px,calc(12*var(--u)));letter-spacing:.12em;color:var(--cream-dim);animation:fade 1s ease-out 1.2s backwards}
-@keyframes glint{from{background-position:0 0;transform:scaleX(.88)}to{background-position:0 8px;transform:scaleX(1.06)}}
+.loader-moon::before{content:"";position:absolute;inset:0;border-radius:50%;background:#ffa070;mix-blend-mode:multiply;opacity:calc(.45 - var(--p)*.4)}
+.loader-moon::after{content:"";position:absolute;inset:-140%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,226,200,.22),rgba(240,170,180,.08) 50%,transparent)}
+.loader-haze{position:absolute;left:0;right:0;bottom:0;height:calc(var(--m)*.8);background:linear-gradient(rgba(168,115,138,0),rgba(168,115,138,.9))}
+.loader-cloud{position:absolute;left:-10%;bottom:9%;width:70%;height:7%;border-radius:50%;background:rgba(255,196,196,.16);filter:blur(18px);animation:drift 46s ease-in-out infinite alternate}
+.loader-cloud+.loader-cloud{left:40%;bottom:22%;width:60%;height:5%;background:rgba(214,186,255,.12);animation-duration:58s;animation-direction:alternate-reverse}
+.loader-sky::after{content:"";position:absolute;left:0;right:0;bottom:0;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(255,226,206,.4) 25%,rgba(255,226,206,.4) 75%,transparent)}
+.loader-water{position:absolute;left:0;top:58%;width:100%;height:42%;display:block;background:linear-gradient(#6e5272,#3a2c52 28%,#1e1a3a 70%,#17153a)}
+.loader small{position:absolute;left:0;right:0;bottom:max(36px,9vh);text-align:center;font-size:max(11.5px,calc(12*var(--u)));letter-spacing:.12em;color:rgba(255,236,222,.7);animation:fade 1s ease-out 1.2s backwards}
 @keyframes fade{from{opacity:0}}
+@keyframes drift{to{transform:translateX(14%)}}
 a:focus-visible,button:focus-visible{outline:2px solid var(--cream);outline-offset:3px}
 .trail button:focus-visible{outline:none}
 .trail button:focus-visible i{outline:2px solid var(--cream);outline-offset:3px}
