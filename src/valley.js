@@ -1509,13 +1509,9 @@ export function createValley(container, { isMobile, reduceMotion }) {
     }
   }
 
-  /* guide wisp: a small light that leads the way */
-  const wisp = new THREE.Group();
-  const wispCore = glowSprite(0xcdefff, 0.4, 0.65);
-  wisp.add(wispCore);
-  const wispLight = new THREE.PointLight(0xa6e4ff, 2.4, 12, 2);
-  wisp.add(wispLight);
-  scene.add(wisp);
+  /* a soft light just ahead on the path, so the way stays lit at night (there is no visible source) */
+  const pathLight = new THREE.PointLight(0xa6e4ff, 2.4, 12, 2);
+  scene.add(pathLight);
 
   const diveAnchor = stationPos(ST('immersed') + 0.014, 1, 0.9);
   hot('immersed', diveAnchor.x, SEA_LEVEL - IMMERSION_DEPTH - 3, diveAnchor.z);
@@ -1696,11 +1692,10 @@ export function createValley(container, { isMobile, reduceMotion }) {
     }
     campfireLight.intensity =
       42 + Math.sin(time * 9) * 5 + Math.sin(time * 23.7) * 4 + (vnoise(time * 6, 1) - 0.5) * 10;
-    wisp.position.copy(cameraPoint(Math.min(1, progress + 0.016), _s1));
-    wisp.position.y += -1.1 + Math.sin(time * 1.4) * 0.25;
-    wisp.position.x += 1.2 + Math.sin(time * 0.6) * 1.1;
-    wispCore.material.opacity = (0.6 + 0.3 * Math.sin(time * 5)) * (1 - ocean);
-    wispLight.intensity = 2.4 * (1 - ocean);
+    pathLight.position.copy(cameraPoint(Math.min(1, progress + 0.016), _s1));
+    pathLight.position.y += -1.1 + Math.sin(time * 1.4) * 0.25;
+    pathLight.position.x += 1.2 + Math.sin(time * 0.6) * 1.1;
+    pathLight.intensity = 2.4 * (1 - ocean);
     if (progress < 0.4) {
       const a = water.geometry.attributes.position.array;
       for (let i = 0; i < a.length; i += 3)
