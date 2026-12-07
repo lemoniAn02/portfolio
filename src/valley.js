@@ -929,7 +929,7 @@ export function createValley(container, { isMobile, reduceMotion }) {
     instanced(dotTile, pavingMat, dotTiles, (o, d, c) => {
       d.rotation.y = o.yaw;
     });
-    // Roady itself: white two-tier body, black sensor band with blue LED-matrix eyes, lidar puck, jointed arm with the webcam, blue rims
+    // Roady itself: white two-tier body, dark band with LED ring eyes and a smile, lidar puck, jointed arm with the webcam, blue rims
     const robot = new THREE.Group();
     robot.scale.setScalar(1.6);
     scene.add(robot);
@@ -949,80 +949,64 @@ export function createValley(container, { isMobile, reduceMotion }) {
         emissive: 0x1030a0,
         emissiveIntensity: 0.6,
       });
-    rb(new THREE.BoxGeometry(1.0, 0.34, 1.2), white, 0, 0.42, 0);
-    rb(new THREE.BoxGeometry(1.0, 0.2, 1.2), black, 0, 0.7, 0);
+    rb(new THREE.BoxGeometry(1.0, 0.27, 1.2), white, 0, 0.385, 0);
+    rb(new THREE.BoxGeometry(1.0, 0.28, 1.2), black, 0, 0.66, 0);
     rb(new THREE.BoxGeometry(1.08, 0.12, 1.28), white, 0, 0.86, 0);
-    // the face, as on the real robot: one LED strip across the band — a blue ring eye at each end, an amber dot matrix between
-    const faceTex = (() => {
-      const COLS = 44,
-        ROWS = 9,
-        PITCH = 8;
+    // the face from the 2D Roady drawing: two blue dotted LED rings on the dark band and a small white smile between them
+    const faceTex = (draw) => {
       const c = document.createElement('canvas');
-      c.width = COLS * PITCH;
-      c.height = ROWS * PITCH;
+      c.width = c.height = 128;
       const x = c.getContext('2d');
-      x.fillStyle = '#0b0c11';
-      x.fillRect(0, 0, c.width, c.height);
-      const dot = (col, row, colour, radius) => {
-        x.fillStyle = colour;
-        x.beginPath();
-        x.arc((col + 0.5) * PITCH, (row + 0.5) * PITCH, radius, 0, Math.PI * 2);
-        x.fill();
-      };
-      for (let row = 0; row < ROWS; row++)
-        for (let col = 0; col < COLS; col++) {
-          const eye = col < 11 ? col : col > 32 ? col - 33 : -1;
-          if (eye >= 0) {
-            // a rounded-square ring, two dots thick
-            const d = Math.cbrt(Math.abs((eye - 5) / 5.5) ** 3 + Math.abs((row - 4) / 4.5) ** 3);
-            if (d > 0.6 && d <= 1) dot(col, row, '#5a78ff', 3.1);
-          } else if (col > 11 && col < 32 && row > 0 && row < ROWS - 1) dot(col, row, '#766938', 2.3);
+      x.fillStyle = x.strokeStyle = '#ffffff';
+      draw(x);
+      const t = new THREE.CanvasTexture(c);
+      t.colorSpace = THREE.SRGBColorSpace;
+      return t;
+    };
+    const faceMat = (map, r, g, b) =>
+      new THREE.MeshBasicMaterial({ map, color: new THREE.Color(r, g, b), transparent: true, depthWrite: false });
+    const ringMat = faceMat(
+      faceTex((x) => {
+        for (let i = 0; i < 12; i++) {
+          const a = (i / 12) * Math.PI * 2;
+          x.beginPath();
+          x.arc(64 + Math.cos(a) * 44, 64 + Math.sin(a) * 44, 9, 0, Math.PI * 2);
+          x.fill();
         }
-      const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace;
-      t.anisotropy = 4;
-      return t;
-    })();
-    rb(
-      new THREE.PlaneGeometry(0.68, 0.139),
-      new THREE.MeshBasicMaterial({ map: faceTex, color: new THREE.Color(3, 3, 3) }),
-      0,
-      0.7,
-      0.602,
+      }),
+      0.3,
+      0.85,
+      2.3,
     );
-    // the smile is a small paper tag hanging under the middle of the strip
-    const smileTex = (() => {
-      const c = document.createElement('canvas');
-      c.width = 128;
-      c.height = 72;
-      const x = c.getContext('2d');
-      x.fillStyle = '#ffffff';
-      x.strokeStyle = '#b9bac0';
-      x.lineWidth = 3;
-      x.beginPath();
-      x.roundRect(3, 3, 122, 66, 8);
-      x.fill();
-      x.stroke();
-      x.strokeStyle = '#15161c';
-      x.lineWidth = 6;
-      x.lineCap = 'round';
-      x.beginPath();
-      x.arc(64, 14, 30, Math.PI * 0.22, Math.PI * 0.78);
-      x.stroke();
-      const t = new THREE.CanvasTexture(c);
-      t.colorSpace = THREE.SRGBColorSpace;
-      return t;
-    })();
+    const eyeG = new THREE.PlaneGeometry(0.19, 0.19);
+    robot.userData.eyes = [-0.2, 0.2].map((x) => rb(eyeG, ringMat, x, 0.665, 0.604));
     rb(
-      new THREE.PlaneGeometry(0.2, 0.1125),
-      new THREE.MeshBasicMaterial({ map: smileTex, transparent: true }),
+      new THREE.PlaneGeometry(0.16, 0.16),
+      faceMat(
+        faceTex((x) => {
+          x.lineWidth = 13;
+          x.lineCap = 'round';
+          x.beginPath();
+          x.arc(64, 30, 46, Math.PI * 0.2, Math.PI * 0.8);
+          x.stroke();
+        }),
+        1.25,
+        1.27,
+        1.32,
+      ),
       0,
-      0.532,
+      0.64,
       0.604,
-    ).rotation.z = -0.07;
-    // the front sensor window below it, lens off to one side
-    rb(new THREE.BoxGeometry(0.28, 0.12, 0.03), black, 0, 0.36, 0.6);
-    rb(new THREE.CylinderGeometry(0.03, 0.03, 0.06, 8), black, 0.07, 0.36, 0.64).rotation.x = Math.PI / 2;
+    );
+    // the camera lens at one end of the band
+    rb(
+      new THREE.CircleGeometry(0.038, 20),
+      new THREE.MeshStandardMaterial({ color: 0x3a3d48, roughness: 0.35 }),
+      0.41,
+      0.66,
+      0.603,
+    );
+    rb(new THREE.CircleGeometry(0.02, 16), new THREE.MeshBasicMaterial({ color: 0x05060a }), 0.41, 0.66, 0.605);
     rb(new THREE.CylinderGeometry(0.18, 0.18, 0.1, 16), black, 0.15, 0.97, -0.1);
     rb(
       new THREE.CylinderGeometry(0.16, 0.16, 0.02, 16),
@@ -1041,11 +1025,12 @@ export function createValley(container, { isMobile, reduceMotion }) {
       2.08,
       0.12,
     ).rotation.x = Math.PI / 2;
-    const logoTex = texLoader.load('img/roady-logo.png');
+    const logoTex = texLoader.load('img/roady-logo-clear.png'); // no backing plate, so it sits on the body like a decal
     logoTex.colorSpace = THREE.SRGBColorSpace;
     const logoMat = new THREE.MeshBasicMaterial({ map: logoTex, transparent: true });
     rb(new THREE.PlaneGeometry(0.5, 0.2), logoMat, -0.505, 0.42, 0).rotation.y = -Math.PI / 2;
     rb(new THREE.PlaneGeometry(0.5, 0.2), logoMat, 0.505, 0.42, 0).rotation.y = Math.PI / 2;
+    rb(new THREE.PlaneGeometry(0.5, 0.2), logoMat, 0, 0.385, 0.602); // and across the front, as in the drawing
     const tyre = new THREE.CylinderGeometry(0.2, 0.2, 0.12, 14);
     tyre.rotateZ(Math.PI / 2);
     const rimG = new THREE.CylinderGeometry(0.13, 0.13, 0.13, 10);
@@ -1705,6 +1690,8 @@ export function createValley(container, { isMobile, reduceMotion }) {
       r.position.set(p.x, p.y + 0.02, p.z);
       r.rotation.y = p.yaw + (fwd ? 0 : Math.PI);
       for (const w of r.userData.wheels) w.rotation.x += Math.abs(c) * dt * 6;
+      const blink = time % 4.6 < 0.14 || (time + 0.3) % 11 < 0.14 ? 0.12 : 1; // a quick blink now and then
+      for (const eye of r.userData.eyes) eye.scale.y = blink;
       r.userData.anchor.pos.set(p.x, p.y + 3.6, p.z);
     }
     campfireLight.intensity =
