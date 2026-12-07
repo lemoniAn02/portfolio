@@ -1,10 +1,12 @@
 // Loading scene, shown from the first paint until the 3D valley is ready: a glowing portal ring drawn
 // counter-clockwise from twelve o'clock as the valley loads. It follows window.loaderProgress (0 – 1, reported
 // by main.js) and keeps creeping forward while there is no number yet, so it never looks stuck.
-// Low hills lie along the bottom, and a small bird crosses them, a little differently on every pass: hopping, flying, hopping then taking
-// off, or flying in and landing to hop on.
-// When main.js calls window.openLoader(), the ring closes and the page opens out of it in a growing circle,
-// like a project detail opening (src/detail.js). Runs as a plain script, before the modules arrive.
+// Low hills lie along the bottom, and a small bird crosses them, a little differently on every pass: hopping,
+// flying, hopping then taking off, or flying in and landing to hop on.
+// When main.js calls window.openLoader(), the ring closes, the bird flies into it, and the page opens out of the
+// ring in a growing circle, like a project detail opening (src/detail.js). The bird flies on through the opening
+// and lands on the opening title, where a still copy of it (.perch-bird in index.html) takes over.
+// Runs as a plain script, before the modules arrive.
 (() => {
   const loader = document.getElementById('loader');
   const canvas = loader?.querySelector('canvas');
@@ -18,13 +20,26 @@
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
   const stars = Array.from({ length: 46 }, () => ({ x: rnd(), y: rnd(), r: 0.6 + rnd() * 1.1, phase: rnd() * 6.3 }));
 
+  // the bird flies on its own canvas above the loading scene, so it can leave through the opening
+  const perch = document.querySelector('.perch-bird');
+  const sky = still ? null : document.createElement('canvas');
+  const bctx = sky?.getContext('2d');
+  if (sky) {
+    sky.className = 'loader-bird';
+    sky.setAttribute('aria-hidden', 'true');
+    loader.after(sky);
+  }
+
   let W = 0, H = 0, ratio = 1;
   function layout() {
     W = canvas.clientWidth;
     H = canvas.clientHeight;
     ratio = Math.min(devicePixelRatio || 1, 2);
-    canvas.width = Math.round(W * ratio);
-    canvas.height = Math.round(H * ratio);
+    for (const c of [canvas, sky]) {
+      if (!c) continue;
+      c.width = Math.round(W * ratio);
+      c.height = Math.round(H * ratio);
+    }
   }
   const ring = () => ({ x: W / 2, y: H * 0.46, r: Math.min(Math.max(Math.min(W, H) * 0.13, 56), 110) });
 
@@ -133,10 +148,10 @@
     b.y = b.base + b.wave * Math.min(1, b.t) * Math.sin(b.t * 1.7);
     b.tilt = b.base - b.alt > 20 ? -0.25 : 0;
   }
-  function drawBird(b) {
+  function drawBird(b, ctx) {
     ctx.save();
     ctx.translate(b.x, b.y);
-    ctx.scale(b.size, b.size);
+    ctx.scale(b.size * (b.face || 1), b.size);
     ctx.rotate(b.tilt);
     ctx.fillStyle = ctx.strokeStyle = 'rgba(226,229,255,.88)';
     ctx.shadowColor = 'rgba(191,200,255,.6)';
@@ -152,16 +167,17 @@
     ctx.lineTo(-16, -15);
     ctx.lineTo(-15, -9);
     ctx.fill();
-    if (b.mode === 'fly') {
-      const lift = b.glide > 0 ? 0.3 : Math.sin(b.phase);
+    if (b.mode !== 'ground' && !b.folded) {
+      const lift = b.wing ?? (b.glide > 0 ? 0.3 : Math.sin(b.phase));
       ctx.beginPath(); // the near wing, flapping
       ctx.moveTo(3, -11);
       ctx.lineTo(-5, -10);
       ctx.lineTo(-9, -11 - 13 * lift);
       ctx.closePath();
       ctx.fill();
-    } else {
-      ctx.lineWidth = 1.3;
+    }
+    if (b.mode === 'ground' || b.legs) {
+      ctx.lineWidth = 2;
       ctx.beginPath(); // legs
       ctx.moveTo(-1.5, -4);
       ctx.lineTo(-2, 0);
@@ -189,6 +205,36 @@
     ctx.stroke();
   }
 
+  // the last flight: into the ring, then on through the opening to the title
+  function perchPoint() {
+    const box = perch?.getBoundingClientRect();
+    if (!box?.width) return null;
+    return { x: box.left + (box.width * 17) / 34, y: box.top + (box.height * 21) / 22, size: box.width / 34 };
+  }
+  function fly(b, to, now, time) {
+    b.leg = { from: { x: b.x, y: b.y, size: b.size }, to, at: now, time };
+    b.mode = 'home';
+    b.glide = 0;
+    b.tilt = 0;
+  }
+  function flyHome(b, now, dt) {
+    const leg = b.leg, to = typeof leg.to === 'function' ? leg.to() || leg.from : leg.to;
+    const u = Math.min(1, (now - leg.at) / leg.time), e = u * u * (3 - 2 * u);
+    // a gentle arc that rises over the straight line
+    const cx = (leg.from.x + to.x) / 2, cy = Math.min(leg.from.y, to.y) - 60 * b.size;
+    b.x = (1 - e) ** 2 * leg.from.x + 2 * (1 - e) * e * cx + e * e * to.x;
+    b.y = (1 - e) ** 2 * leg.from.y + 2 * (1 - e) * e * cy + e * e * to.y;
+    b.size = leg.from.size + ((to.size || leg.from.size) - leg.from.size) * e;
+    b.face = to.x < leg.from.x ? -1 : 1;
+    if (u > 0.97 && to.size) b.face = 1; // lands facing the same way as the bird on the title
+    b.phase += dt * b.flap * Math.PI * 2;
+    const landing = Boolean(to.size) && u > 0.8;
+    b.legs = landing;
+    b.wing = landing ? 0.9 : undefined; // wings up to brake before landing
+    b.folded = Boolean(to.size) && u > 0.97;
+    return u >= 1;
+  }
+
   // the cubic-bezier(.7,0,.2,1) the project portal uses
   function ease(u) {
     const bx = (s) => 3 * (1 - s) ** 2 * s * 0.7 + 3 * (1 - s) * s * s * 0.2 + s ** 3;
@@ -203,10 +249,13 @@
   }
 
   const OPEN_MS = 1000;
-  let shown = 0, finishing = false, opening = null, rim = null;
+  let shown = 0, finishing = 0, opening = null, rim = null;
   window.openLoader = () => {
-    if (still) loader.hidden = true;
-    else finishing = true;
+    if (!still) finishing = performance.now();
+    else {
+      loader.hidden = true;
+      perch?.classList.add('landed');
+    }
   };
   // the page shows through a hole in the loading scene that grows from the ring to the far corner
   function open(now) {
@@ -231,43 +280,75 @@
   }
 
   function draw(now) {
-    if (loader.hidden) return;
+    const homing = bird?.mode === 'home';
+    if (loader.hidden && !homing) {
+      sky?.remove();
+      return;
+    }
     requestAnimationFrame(draw);
-    if (canvas.clientWidth !== W || canvas.clientHeight !== H) layout();
+    // once the scene is hidden its canvas measures 0, so keep the last size while the bird finishes its flight
+    if (!loader.hidden && (canvas.clientWidth !== W || canvas.clientHeight !== H)) layout();
     if (!W || !H) return; // not laid out yet
     const t = (now - start) / 1000;
+    const dt = Math.min(0.05, (now - last) / 1000);
+    last = now;
     const creep = 0.85 * (1 - Math.exp(-t / 9));
     const target = finishing ? 1 : Math.max(window.loaderProgress || 0, creep);
     shown += (target - shown) * (finishing ? 0.12 : 0.05);
-    if (finishing && !opening && shown > 0.995) {
-      shown = 1;
-      open(now);
-    }
-    if (opening) reveal(now);
 
-    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-    ctx.clearRect(0, 0, W, H);
-    for (const s of stars) {
-      const a = 0.22 + 0.22 * (still ? 0.5 : Math.sin(t * 1.1 + s.phase));
-      ctx.fillStyle = `rgba(240,236,255,${a.toFixed(3)})`;
-      ctx.fillRect(s.x * W, s.y * H, s.r, s.r);
-    }
-    drawHills();
-    drawRing(ring(), shown, t);
-
-    if (!still) {
-      const dt = Math.min(0.05, (now - last) / 1000);
-      if (!bird && now > nextBird) bird = launch();
+    if (sky) {
+      if (finishing && !homing && !opening) {
+        // call the bird into the ring; one flies in from the left if none is out
+        if (!bird) {
+          bird = launch();
+          Object.assign(bird, { kind: 'fly', mode: 'fly', y: H * 0.3 });
+        }
+        const r = ring(), far = Math.hypot(r.x - bird.x, r.y - bird.y);
+        fly(bird, { x: r.x, y: r.y + 8 * bird.size }, now, Math.min(Math.max(far / (300 * bird.size), 0.6), 1.5) * 1000);
+      }
+      if (!bird && now > nextBird && !finishing) bird = launch();
       if (bird) {
-        moveBird(bird, dt);
-        drawBird(bird);
-        if (bird.x > W + 30 * bird.size) {
+        const arrived = bird.mode === 'home' ? flyHome(bird, now, dt) : (moveBird(bird, dt), false);
+        if (arrived && bird.leg.final) {
+          if (perchPoint()) perch.classList.add('landed');
+          bird = null;
+        } else if (arrived) bird.waiting = true; // in the ring, waiting for it to open
+        else if (bird.mode !== 'home' && bird.x > W + 30 * bird.size) {
           bird = null;
           nextBird = now + vary(1200, 3600);
         }
       }
     }
-    last = now;
+    const ready = !sky || bird?.waiting || now - finishing > 3000;
+    if (finishing && !opening && shown > 0.995 && ready) {
+      shown = 1;
+      open(now);
+      if (bird) {
+        // on through the opening to the title, or away to the right if there is no title to land on
+        const to = perchPoint() ? perchPoint : { x: W + 40, y: H * 0.2 };
+        fly(bird, to, now, OPEN_MS * 1.15);
+        bird.leg.final = true;
+        bird.waiting = false;
+      }
+    }
+    if (opening && !loader.hidden) reveal(now);
+
+    if (!loader.hidden) {
+      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      ctx.clearRect(0, 0, W, H);
+      for (const s of stars) {
+        const a = 0.22 + 0.22 * (still ? 0.5 : Math.sin(t * 1.1 + s.phase));
+        ctx.fillStyle = `rgba(240,236,255,${a.toFixed(3)})`;
+        ctx.fillRect(s.x * W, s.y * H, s.r, s.r);
+      }
+      drawHills();
+      drawRing(ring(), shown, t);
+    }
+    if (bctx) {
+      bctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+      bctx.clearRect(0, 0, W, H);
+      if (bird) drawBird(bird, bctx);
+    }
   }
   requestAnimationFrame(draw);
 })();
