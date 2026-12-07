@@ -1,8 +1,10 @@
-// Loading scene: the opening view of the valley drawn flat and low-poly (night sky, canyon walls, the river),
-// with the moon rising in the gap as the 3D valley loads. It is drawn in a 1600 × 900 frame cropped to the
-// screen like the 3D view, so it lines up with the valley when it fades away.
-// The moon follows window.loaderProgress (0 – 1, reported by main.js) and keeps creeping up while there is
-// no number yet, so the screen never looks stuck. Runs as a plain script, before the modules arrive.
+// Loading scene, shown from the first paint until the 3D valley is ready: a glowing portal ring drawn
+// counter-clockwise from twelve o'clock as the valley loads. It follows window.loaderProgress (0 – 1, reported
+// by main.js) and keeps creeping forward while there is no number yet, so it never looks stuck.
+// A small bird crosses below the ring, a little differently on every pass: hopping, flying, hopping then taking
+// off, or flying in and landing to hop on.
+// When main.js calls window.openLoader(), the ring closes and the page opens out of it in a growing circle,
+// like a project detail opening (src/detail.js). Runs as a plain script, before the modules arrive.
 (() => {
   const loader = document.getElementById('loader');
   const canvas = loader?.querySelector('canvas');
@@ -10,192 +12,247 @@
   if (!ctx) return;
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const start = performance.now();
-  const VW = 1600,
-    VH = 900,
-    GAP = 760, // where the canyon opens, and the moon rises
-    RIDGE = 332; // the far ridge the moon rises from behind
+  const TOP = -Math.PI / 2;
 
-  let seed = 11; // seeded, so the landscape is the same on every visit
+  let seed = 7; // seeded, so the stars sit in the same places on every visit
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const stars = Array.from({ length: 46 }, () => ({ x: rnd(), y: rnd(), r: 0.6 + rnd() * 1.1, phase: rnd() * 6.3 }));
 
-  // back to front; each region gets low-poly facets
-  const regions = [
-    { fill: '#37367a', amp: 0.05, pts: [[560, 340], [610, 306], [680, 318], [750, 292], [830, 312], [900, 298], [980, 340]] },
-    { fill: '#2a2a64', amp: 0.065, pts: [[-40, 122], [150, 104], [330, 124], [520, 98], [640, 134], [712, 300], [700, 362], [-40, 392]] },
-    { fill: '#26265e', amp: 0.065, pts: [[812, 302], [862, 130], [1010, 100], [1220, 126], [1420, 96], [1640, 112], [1640, 440], [836, 366]] },
-    { fill: '#1d3732', amp: 0.055, pts: [[-40, 368], [700, 334], [736, 346], [300, 566], [-40, 706]] },
-    { fill: '#1a312d', amp: 0.055, pts: [[790, 346], [860, 340], [1640, 404], [1640, 940], [1190, 940]] },
-  ];
-  const river = [[736, 344], [792, 344], [1190, 940], [-40, 940], [-40, 706], [300, 566]];
-
-  // a jittered grid of triangles: the facets
-  const COLS = 22,
-    ROWS = 13,
-    grid = [];
-  for (let j = 0; j <= ROWS; j++)
-    for (let i = 0; i <= COLS; i++) {
-      const edge = i === 0 || j === 0 || i === COLS || j === ROWS;
-      grid.push([
-        ((i + (edge ? 0 : (rnd() - 0.5) * 0.7)) / COLS) * (VW + 80) - 40,
-        ((j + (edge ? 0 : (rnd() - 0.5) * 0.7)) / ROWS) * (VH + 80) - 40,
-      ]);
-    }
-  const tris = [];
-  const at = (i, j) => grid[j * (COLS + 1) + i];
-  for (let j = 0; j < ROWS; j++)
-    for (let i = 0; i < COLS; i++) {
-      const a = at(i, j), b = at(i + 1, j), c = at(i, j + 1), d = at(i + 1, j + 1);
-      tris.push({ p: [a, b, d], s: rnd() - 0.5 }, { p: [a, d, c], s: rnd() - 0.5 });
-    }
-
-  const stars = Array.from({ length: 34 }, () => ({
-    x: rnd() * VW,
-    y: rnd() * 250,
-    r: 0.8 + rnd() * 1.2,
-    phase: rnd() * 6.3,
-  }));
-  // fireflies over the banks, like the ones in the valley
-  const bankPaths = regions.slice(3).map((r) => poly(new Path2D(), r.pts));
-  const probe = document.createElement('canvas').getContext('2d');
-  const flies = [];
-  while (flies.length < 26) {
-    const x = rnd() * VW, y = 380 + rnd() * 480;
-    if (bankPaths.some((path) => probe.isPointInPath(path, x, y)))
-      flies.push({ x, y, phase: rnd() * 6.3, rate: 0.6 + rnd() * 1.2 });
-  }
-  // moonlight glinting on the river, finer toward the canyon
-  const glints = Array.from({ length: 170 }, () => ({
-    d: rnd() ** 1.5,
-    g: (rnd() + rnd() + rnd() - 1.5) / 1.5,
-    len: 0.5 + rnd(),
-    phase: rnd() * 6.3,
-    rate: 1.2 + rnd() * 2.6,
-  }));
-
-  function poly(target, pts) {
-    target.moveTo(pts[0][0], pts[0][1]);
-    for (let k = 1; k < pts.length; k++) target.lineTo(pts[k][0], pts[k][1]);
-    target.closePath();
-    return target;
-  }
-
-  const land = document.createElement('canvas');
-  let W = 0, H = 0, ratio = 1, scale = 1, ox = 0, oy = 0;
-  const frame = (c) => c.setTransform(ratio * scale, 0, 0, ratio * scale, ratio * ox, ratio * oy);
+  let W = 0, H = 0, ratio = 1;
   function layout() {
     W = canvas.clientWidth;
     H = canvas.clientHeight;
     ratio = Math.min(devicePixelRatio || 1, 2);
-    scale = Math.max(W / VW, H / VH);
-    ox = (W - VW * scale) / 2;
-    oy = (H - VH * scale) / 2;
-    canvas.width = land.width = Math.round(W * ratio);
-    canvas.height = land.height = Math.round(H * ratio);
-    // the landscape does not move, so it is drawn once per size
-    const l = land.getContext('2d');
-    frame(l);
-    for (const region of regions) {
-      l.save();
-      l.beginPath();
-      poly(l, region.pts);
-      l.fillStyle = region.fill;
-      l.fill();
-      l.clip();
-      for (const t of tris) {
-        const shade = t.s * region.amp * 2;
-        l.fillStyle = shade > 0 ? `rgba(200,210,255,${shade.toFixed(3)})` : `rgba(4,4,16,${(-shade).toFixed(3)})`;
-        l.beginPath();
-        poly(l, t.p);
-        l.fill();
-      }
-      l.restore();
-    }
-    const water = l.createLinearGradient(0, RIDGE, -200, VH);
-    water.addColorStop(0, '#2a3672');
-    water.addColorStop(0.5, '#1f2d63');
-    water.addColorStop(1, '#2b417f');
-    l.fillStyle = water;
-    l.beginPath();
-    poly(l, river);
-    l.fill();
+    canvas.width = Math.round(W * ratio);
+    canvas.height = Math.round(H * ratio);
+  }
+  const ring = () => ({ x: W / 2, y: H * 0.46, r: Math.min(Math.max(Math.min(W, H) * 0.13, 56), 110) });
+
+  function drawRing({ x, y, r }, p, t) {
+    const inner = ctx.createRadialGradient(x, y, 0, x, y, r);
+    inner.addColorStop(0, `rgba(191,200,255,${(0.04 + 0.16 * p).toFixed(3)})`);
+    inner.addColorStop(1, 'rgba(191,200,255,0)');
+    ctx.fillStyle = inner;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = 'rgba(191,200,255,.14)';
+    ctx.stroke();
+    const end = TOP - Math.PI * 2 * p;
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#bfc8ff';
+    ctx.shadowColor = 'rgba(191,200,255,.85)';
+    ctx.shadowBlur = 18;
+    ctx.beginPath();
+    ctx.arc(x, y, r, TOP, end, true);
+    ctx.stroke();
+    // a spark at the drawing end
+    ctx.fillStyle = '#f4f5ff';
+    ctx.shadowBlur = 22;
+    ctx.beginPath();
+    ctx.arc(x + Math.cos(end) * r, y + Math.sin(end) * r, 3.4 + (still ? 0 : Math.sin(t * 5) * 0.6), 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
   }
 
-  let shown = 0;
-  function draw(now) {
-    if (loader.hidden) return;
-    const t = (now - start) / 1000;
-    const creep = 0.85 * (1 - Math.exp(-t / 9));
-    shown += (Math.max(window.loaderProgress || 0, creep) - shown) * 0.05;
-    if (canvas.clientWidth !== W || canvas.clientHeight !== H) layout();
-    if (!W || !H) {
-      requestAnimationFrame(draw); // not laid out yet
+  // the bird: a light silhouette, facing right, standing at (0, 0)
+  const ground = () => H * 0.74;
+  const pick = (list) => list[Math.floor(Math.random() * list.length)];
+  const vary = (from, to) => from + Math.random() * (to - from);
+  let bird = null, nextBird = start + vary(500, 1400), last = start;
+  function launch() {
+    const kind = pick(['hop', 'fly', 'hopfly', 'land']);
+    const size = Math.min(Math.max(Math.min(W, H) / 620, 1), 1.6);
+    const b = {
+      kind, size, t: 0, x: -24 * size, y: ground(), tilt: 0,
+      mode: kind === 'fly' || kind === 'land' ? 'fly' : 'ground',
+      hopFrom: -24 * size, hopT: 0, hopTime: vary(0.24, 0.38), hopLen: vary(12, 26) * size, hopHigh: vary(6, 16) * size,
+      rest: 0, peck: false, pauseOdds: vary(0.12, 0.4),
+      speed: vary(80, 160) * size, flap: vary(7, 11), phase: 0, glide: 0,
+      alt: H * vary(0.12, 0.3), wave: vary(4, 16) * size, turnX: W * vary(0.28, 0.6),
+    };
+    b.base = b.mode === 'fly' ? b.alt : ground();
+    return b;
+  }
+  function moveBird(b, dt) {
+    b.t += dt;
+    const floor = ground();
+    if (b.mode === 'ground') {
+      if (b.rest > 0) {
+        b.rest -= dt;
+        b.y = floor;
+        b.tilt = b.peck ? 0.5 * Math.abs(Math.sin(b.t * 8)) : 0;
+        return;
+      }
+      b.hopT += dt;
+      const u = Math.min(1, b.hopT / b.hopTime);
+      b.x = b.hopFrom + b.hopLen * u;
+      b.y = floor - 4 * b.hopHigh * u * (1 - u);
+      b.tilt = -0.14 * Math.sin(Math.PI * u);
+      if (u < 1) return;
+      b.hopT = 0;
+      b.hopFrom = b.x;
+      if (b.kind === 'hopfly' && b.x > b.turnX) {
+        b.mode = 'fly';
+        b.base = floor;
+        b.t = 0;
+      } else if (Math.random() < b.pauseOdds) {
+        b.rest = vary(0.3, 1.1);
+        b.peck = Math.random() < 0.6;
+      }
       return;
     }
-
-    frame(ctx);
-    const sky = ctx.createLinearGradient(0, 0, 0, RIDGE);
-    sky.addColorStop(0, '#12163f');
-    sky.addColorStop(0.55, '#2b2f74');
-    sky.addColorStop(1, '#6b5f9c');
-    ctx.fillStyle = sky;
-    ctx.fillRect(-VW, -VH, VW * 3, VH * 3);
-    const band = ctx.createRadialGradient(GAP, RIDGE, 0, GAP, RIDGE, 520);
-    band.addColorStop(0, 'rgba(190,140,140,.45)');
-    band.addColorStop(1, 'rgba(190,140,140,0)');
-    ctx.fillStyle = band;
-    ctx.fillRect(-VW, -VH, VW * 3, VH * 3);
-    for (const s of stars) {
-      const a = 0.35 + 0.3 * (still ? 0.5 : Math.sin(t * 1.3 + s.phase));
-      ctx.fillStyle = `rgba(240,236,255,${a.toFixed(3)})`;
-      ctx.fillRect(s.x, s.y, s.r, s.r);
+    if (b.glide > 0) b.glide -= dt;
+    else {
+      b.phase += dt * b.flap * Math.PI * 2;
+      if (Math.random() < dt * 0.5) b.glide = vary(0.3, 0.7);
     }
-
-    // the moon, from behind the far ridge up into the gap
-    const R = 30,
-      my = RIDGE + R + 8 - shown * (RIDGE + R + 8 - 150);
-    const halo = ctx.createRadialGradient(GAP, my, R * 0.6, GAP, my, R * 5);
-    halo.addColorStop(0, `rgba(255,240,220,${(0.18 + 0.2 * shown).toFixed(3)})`);
-    halo.addColorStop(1, 'rgba(255,240,220,0)');
-    ctx.fillStyle = halo;
-    ctx.fillRect(GAP - R * 5, my - R * 5, R * 10, R * 10);
-    const disc = ctx.createRadialGradient(GAP - R * 0.3, my - R * 0.3, R * 0.1, GAP, my, R);
-    disc.addColorStop(0, '#fffaf0');
-    disc.addColorStop(1, '#e6dcc4');
-    ctx.fillStyle = disc;
-    ctx.beginPath();
-    ctx.arc(GAP, my, R, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.drawImage(land, 0, 0);
-    frame(ctx);
-
-    const light = Math.min(1, Math.max(0, (shown - 0.08) / 0.4));
-    if (light > 0)
-      for (const s of glints) {
-        const flicker = still ? 0.6 : (0.5 + 0.5 * Math.sin(t * s.rate + s.phase)) ** 2;
-        const a = light * (0.15 + 0.85 * flicker) * (1 - Math.abs(s.g)) ** 1.3 * (1 - 0.5 * s.d);
-        if (a < 0.02) continue;
-        const y = 350 + s.d * 520,
-          x = GAP - 120 * s.d + s.g * (24 + 260 * s.d),
-          len = s.len * (4 + 46 * s.d);
-        ctx.fillStyle = `rgba(222,230,255,${a.toFixed(3)})`;
-        ctx.fillRect(x - len / 2, y, len, 1 + 2.5 * s.d);
+    b.x += b.speed * dt;
+    if (b.kind === 'land') {
+      // glide down to the ground, then hop on
+      const from = b.turnX - 180 * b.size, k = Math.min(1, Math.max(0, (b.x - from) / (b.turnX - from)));
+      const k2 = k * k * (3 - 2 * k);
+      b.y = b.alt + (floor - b.alt) * k2 + b.wave * (1 - k) * Math.sin(b.t * 1.7);
+      b.tilt = 0.12 * k;
+      if (k >= 1) {
+        Object.assign(b, { kind: 'hop', mode: 'ground', hopFrom: b.x, hopT: 0, rest: vary(0.4, 0.9), peck: false, y: floor });
       }
-    for (const f of flies) {
-      const a = 0.25 + 0.6 * (still ? 0.5 : 0.5 + 0.5 * Math.sin(t * f.rate + f.phase));
-      const x = f.x + (still ? 0 : Math.sin(t * 0.4 + f.phase) * 6),
-        y = f.y + (still ? 0 : Math.cos(t * 0.3 + f.phase) * 4);
-      ctx.fillStyle = `rgba(255,226,150,${(a * 0.25).toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(x, y, 6, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.fillStyle = `rgba(255,240,190,${a.toFixed(3)})`;
-      ctx.beginPath();
-      ctx.arc(x, y, 1.8, 0, Math.PI * 2);
-      ctx.fill();
+      return;
     }
+    b.base += (b.alt - b.base) * Math.min(1, dt * 1.6); // climbs after taking off
+    b.y = b.base + b.wave * Math.min(1, b.t) * Math.sin(b.t * 1.7);
+    b.tilt = b.base - b.alt > 20 ? -0.25 : 0;
+  }
+  function drawBird(b) {
+    ctx.save();
+    ctx.translate(b.x, b.y);
+    ctx.scale(b.size, b.size);
+    ctx.rotate(b.tilt);
+    ctx.fillStyle = ctx.strokeStyle = 'rgba(226,229,255,.88)';
+    ctx.shadowColor = 'rgba(191,200,255,.6)';
+    ctx.shadowBlur = 8;
+    ctx.beginPath();
+    ctx.ellipse(0, -9, 9, 6, -0.15, 0, Math.PI * 2); // body
+    ctx.moveTo(12.5, -15);
+    ctx.arc(8, -15, 4.5, 0, Math.PI * 2); // head
+    ctx.moveTo(12, -16.5); // beak
+    ctx.lineTo(16.5, -14.6);
+    ctx.lineTo(12, -13.4);
+    ctx.moveTo(-6, -11); // tail
+    ctx.lineTo(-16, -15);
+    ctx.lineTo(-15, -9);
+    ctx.fill();
+    if (b.mode === 'fly') {
+      const lift = b.glide > 0 ? 0.3 : Math.sin(b.phase);
+      ctx.beginPath(); // the near wing, flapping
+      ctx.moveTo(3, -11);
+      ctx.lineTo(-5, -10);
+      ctx.lineTo(-9, -11 - 13 * lift);
+      ctx.closePath();
+      ctx.fill();
+    } else {
+      ctx.lineWidth = 1.3;
+      ctx.beginPath(); // legs
+      ctx.moveTo(-1.5, -4);
+      ctx.lineTo(-2, 0);
+      ctx.moveTo(2, -4);
+      ctx.lineTo(2.5, 0);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+  function drawGround() {
+    const y = ground();
+    const line = ctx.createLinearGradient(0, 0, W, 0);
+    line.addColorStop(0, 'rgba(191,200,255,0)');
+    line.addColorStop(0.5, 'rgba(191,200,255,.2)');
+    line.addColorStop(1, 'rgba(191,200,255,0)');
+    ctx.fillStyle = line;
+    ctx.fillRect(0, y + 0.5, W, 1);
+  }
+
+  // the cubic-bezier(.7,0,.2,1) the project portal uses
+  function ease(u) {
+    const bx = (s) => 3 * (1 - s) ** 2 * s * 0.7 + 3 * (1 - s) * s * s * 0.2 + s ** 3;
+    const by = (s) => 3 * (1 - s) * s * s + s ** 3;
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 24; i++) {
+      const mid = (lo + hi) / 2;
+      if (bx(mid) < u) lo = mid;
+      else hi = mid;
+    }
+    return by((lo + hi) / 2);
+  }
+
+  const OPEN_MS = 1000;
+  let shown = 0, finishing = false, opening = null, rim = null;
+  window.openLoader = () => {
+    if (still) loader.hidden = true;
+    else finishing = true;
+  };
+  // the page shows through a hole in the loading scene that grows from the ring to the far corner
+  function open(now) {
+    const f = ring();
+    rim = document.createElement('div');
+    rim.className = 'portal-rim';
+    document.body.append(rim);
+    opening = { ...f, far: Math.hypot(Math.max(f.x, W - f.x), Math.max(f.y, H - f.y)) + 8, at: now };
+    loader.classList.add('opening');
+  }
+  function reveal(now) {
+    const u = Math.min(1, (now - opening.at) / OPEN_MS);
+    const e = ease(u);
+    const r = opening.r + (opening.far - opening.r) * e;
+    const hole = `radial-gradient(circle at ${opening.x}px ${opening.y}px, transparent ${r.toFixed(1)}px, #000 ${(r + 1.5).toFixed(1)}px)`;
+    loader.style.webkitMaskImage = loader.style.maskImage = hole;
+    Object.assign(rim.style, { left: opening.x + 'px', top: opening.y + 'px', width: r * 2 + 'px', height: r * 2 + 'px', opacity: 1 - 0.6 * e });
+    if (u >= 1) {
+      loader.hidden = true;
+      rim.remove();
+    }
+  }
+
+  function draw(now) {
+    if (loader.hidden) return;
     requestAnimationFrame(draw);
+    if (canvas.clientWidth !== W || canvas.clientHeight !== H) layout();
+    if (!W || !H) return; // not laid out yet
+    const t = (now - start) / 1000;
+    const creep = 0.85 * (1 - Math.exp(-t / 9));
+    const target = finishing ? 1 : Math.max(window.loaderProgress || 0, creep);
+    shown += (target - shown) * (finishing ? 0.12 : 0.05);
+    if (finishing && !opening && shown > 0.995) {
+      shown = 1;
+      open(now);
+    }
+    if (opening) reveal(now);
+
+    ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+    ctx.clearRect(0, 0, W, H);
+    for (const s of stars) {
+      const a = 0.22 + 0.22 * (still ? 0.5 : Math.sin(t * 1.1 + s.phase));
+      ctx.fillStyle = `rgba(240,236,255,${a.toFixed(3)})`;
+      ctx.fillRect(s.x * W, s.y * H, s.r, s.r);
+    }
+    drawRing(ring(), shown, t);
+
+    drawGround();
+    if (!still) {
+      const dt = Math.min(0.05, (now - last) / 1000);
+      if (!bird && now > nextBird) bird = launch();
+      if (bird) {
+        moveBird(bird, dt);
+        drawBird(bird);
+        if (bird.x > W + 30 * bird.size) {
+          bird = null;
+          nextBird = now + vary(1200, 3600);
+        }
+      }
+    }
+    last = now;
   }
   requestAnimationFrame(draw);
 })();

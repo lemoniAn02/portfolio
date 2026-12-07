@@ -31,18 +31,20 @@ async function startJourney() {
   const isMobile = matchMedia('(max-width: 820px), (pointer: coarse)').matches;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The loading scene is in the page from the first paint, so the static fallback underneath never flashes.
-  // The moon in the loading scene follows window.loaderProgress (read by the inline script in index.html).
+  // The loading scene follows window.loaderProgress (read by src/loader.js); once ready, it opens out of the way.
   const reportProgress = (value) => (window.loaderProgress = Math.max(window.loaderProgress || 0, value));
   reportProgress(0.15);
-  const hideLoader = (fade) => {
-    if (loader.hidden || loader.classList.contains('out')) return;
+  let loaderDone = false;
+  const hideLoader = (open) => {
+    if (loader.hidden || loaderDone) return;
+    loaderDone = true;
     reportProgress(1);
-    if (!fade || reduceMotion) {
-      loader.hidden = true;
-      return;
+    if (!open || reduceMotion) loader.hidden = true;
+    else if (window.openLoader) window.openLoader();
+    else {
+      loader.classList.add('out');
+      setTimeout(() => (loader.hidden = true), 800);
     }
-    loader.classList.add('out');
-    setTimeout(() => (loader.hidden = true), 800);
   };
 
   let valley;
