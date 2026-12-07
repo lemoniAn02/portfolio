@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { clamp, fbm, hash2, lerp, ss, vnoise } from './math.js';
+import { clamp, fbm, hash2, lerp, ss, vnoise } from '../lib/math.js';
 import { OCEAN_EXTENSION, SEA_LEVEL, landingProfile, oceanDistance, oceanProfile } from './dive.js';
 
 const C = (hex) => new THREE.Color(hex);

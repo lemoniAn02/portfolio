@@ -17,8 +17,8 @@ import {
 } from './dive.js';
 import { createImmersedSea, createSeaLife } from './immersed.js';
 import { createModelLoader } from './models.js';
-import { clamp, rnd, rr, ss, vnoise } from './math.js';
-import { stationById } from './stations.js';
+import { clamp, rnd, rr, ss, vnoise } from '../lib/math.js';
+import { stationById } from '../data/stations.js';
 import { RIVER_LEVEL, biome, createTerrain, floorY, nearestPath, pathXZ } from './terrain.js';
 
 const ST = (id) => stationById[id].t;

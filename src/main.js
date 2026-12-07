@@ -1,9 +1,9 @@
-import { clamp } from './math.js';
-import { stationById } from './stations.js';
-import { createExhibitUI, initContact, initGallery } from './exhibits.js';
-import { createAmbientSound } from './audio.js';
-import { moveAlongJourney } from './dive.js';
-import { createProjectDetail } from './detail.js';
+import { clamp } from './lib/math.js';
+import { stationById } from './data/stations.js';
+import { createExhibitUI, initContact, initGallery } from './ui/exhibits.js';
+import { createAmbientSound } from './lib/audio.js';
+import { moveAlongJourney } from './scene/dive.js';
+import { createProjectDetail } from './ui/detail.js';
 
 const KEY_STEPS = new Map([
   ['ArrowDown', 0.04],
@@ -49,7 +49,7 @@ async function startJourney() {
 
   let valley;
   try {
-    const { createValley } = await import('./valley.js');
+    const { createValley } = await import('./scene/valley.js');
     reportProgress(0.3);
     valley = createValley(container, { isMobile, reduceMotion });
   } catch (error) {

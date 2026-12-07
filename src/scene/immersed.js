@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { IMMERSION_DEPTH, RAFT_DEPARTURE, RAFT_LANDING, SEA_LEVEL } from './dive.js';
-import { clamp } from './math.js';
-import { stationById } from './stations.js';
+import { clamp } from '../lib/math.js';
+import { stationById } from '../data/stations.js';
 import { createWhale } from './whale.js';
 
 export function createImmersedSea(

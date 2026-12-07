@@ -1,5 +1,5 @@
-import { clamp, ss } from './math.js';
-import { stationById } from './stations.js';
+import { clamp, ss } from '../lib/math.js';
+import { stationById } from '../data/stations.js';
 
 export const SEA_LEVEL = 1.4;
 export const IMMERSION_DEPTH = 18;

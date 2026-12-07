@@ -1,7 +1,7 @@
-import { clamp } from './math.js';
-import { stationById } from './stations.js';
+import { clamp } from '../lib/math.js';
+import { stationById } from '../data/stations.js';
 import { createReel } from './reel.js';
-import { projects } from './projects.js';
+import { projects } from '../data/projects.js';
 
 // Project detail: a full-screen page that opens over the valley like a portal.
 // Hero video with the project name → picture marquee → overview → role → architecture → troubleshooting.

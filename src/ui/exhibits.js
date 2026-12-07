@@ -1,5 +1,5 @@
-import { ss } from './math.js';
-import { stations, stationById } from './stations.js';
+import { ss } from '../lib/math.js';
+import { stations, stationById } from '../data/stations.js';
 
 export function initGallery() {
   const dialog = document.getElementById('lightbox');
