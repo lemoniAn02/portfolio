@@ -1,9 +1,10 @@
-import { clamp } from './math.js';
-import { stationById } from './stations.js';
-import { createExhibitUI, initContact, initGallery } from './exhibits.js';
-import { createAmbientSound } from './audio.js';
-import { moveAlongJourney } from './dive.js';
-import { createProjectDetail } from './detail.js';
+import { clamp } from './lib/math.js';
+import { toScreen } from './lib/screen.js';
+import { stationById } from './data/stations.js';
+import { createExhibitUI, initContact, initGallery } from './ui/exhibits.js';
+import { createAmbientSound } from './lib/audio.js';
+import { moveAlongJourney } from './scene/dive.js';
+import { createProjectDetail } from './ui/detail.js';
 
 const KEY_STEPS = new Map([
   ['ArrowDown', 0.04],
@@ -15,11 +16,18 @@ const KEY_STEPS = new Map([
   ['ArrowLeft', -0.02],
 ]);
 const SCROLL_STEP = 0.00016;
+const WHEEL_LINE_HEIGHT = 16; // pixels per line when the wheel scrolls by lines
+const TOUCH_SCALE = 3.2; // a finger drag moves further than the same distance of wheel
 const EXHIBIT_CLOSE_DISTANCE = 0.11;
 // Scrolling on with an exhibit open closes it after about two wheel notches,
 // so the next stop is met with its own marker instead of sliding by behind the panel.
 const EXHIBIT_SCROLL_AWAY = 0.035;
 const ASSET_WAIT_MS = 12000;
+// the phone layout; the same width as the media queries in styles/*.css
+const MOBILE_QUERY = '(max-width: 820px), (pointer: coarse)';
+// the bird leaves the title past JOURNEY_AWAY and comes back below JOURNEY_BACK (a gap so it does not flicker)
+const JOURNEY_AWAY = 0.006,
+  JOURNEY_BACK = 0.004;
 
 initGallery();
 initContact();
@@ -28,7 +36,7 @@ startJourney();
 async function startJourney() {
   const loader = document.getElementById('loader');
   const container = document.querySelector('.js-canvas-container');
-  const isMobile = matchMedia('(max-width: 820px), (pointer: coarse)').matches;
+  const isMobile = matchMedia(MOBILE_QUERY).matches;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The loading scene is in the page from the first paint, so the static fallback underneath never flashes.
   // The loading scene follows window.loaderProgress (read by src/loader.js); once ready, it opens out of the way.
@@ -49,7 +57,7 @@ async function startJourney() {
 
   let valley;
   try {
-    const { createValley } = await import('./valley.js');
+    const { createValley } = await import('./scene/valley.js');
     reportProgress(0.3);
     valley = createValley(container, { isMobile, reduceMotion });
   } catch (error) {
@@ -137,7 +145,7 @@ async function startJourney() {
     'wheel',
     (event) => {
       if (detail.modal || dialogOpen() || event.ctrlKey || isPanelScroll(event.target)) return;
-      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? innerHeight : 1;
+      const unit = event.deltaMode === 1 ? WHEEL_LINE_HEIGHT : event.deltaMode === 2 ? innerHeight : 1;
       move(event.deltaY * unit * SCROLL_STEP);
     },
     { passive: true },
@@ -160,7 +168,7 @@ async function startJourney() {
     (event) => {
       const touch = event.touches[0];
       if (touchId === null || event.touches.length !== 1 || touch.identifier !== touchId) return;
-      move((touchY - touch.clientY) * SCROLL_STEP * 3.2);
+      move((touchY - touch.clientY) * SCROLL_STEP * TOUCH_SCALE);
       touchY = touch.clientY;
     },
     { passive: true },
@@ -204,8 +212,8 @@ async function startJourney() {
   let journeyAway = false;
   function vanishingPoint() {
     const camera = valley.camera;
-    const ahead = camera.position.clone().addScaledVector(camera.getWorldDirection(camera.position.clone()), 400).project(camera);
-    return { x: ((ahead.x + 1) / 2) * innerWidth, y: ((1 - ahead.y) / 2) * innerHeight };
+    const ahead = camera.getWorldDirection(camera.position.clone()).multiplyScalar(400).add(camera.position);
+    return toScreen(ahead, camera);
   }
 
   const started = performance.now();
@@ -241,7 +249,7 @@ async function startJourney() {
     });
     ambient?.muffle(hoveringStart ? 1 : submerged);
     ui.update(progress, openId, valley.camera, submerged);
-    if (journeyAway ? progress < 0.004 : progress > 0.006) {
+    if (journeyAway ? progress < JOURNEY_BACK : progress > JOURNEY_AWAY) {
       journeyAway = !journeyAway;
       dispatchEvent(new CustomEvent('journey', { detail: { away: journeyAway, to: vanishingPoint() } }));
     }

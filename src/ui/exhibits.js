@@ -1,5 +1,12 @@
-import { ss } from './math.js';
-import { stations, stationById } from './stations.js';
+import { ss } from '../lib/math.js';
+import { toScreen } from '../lib/screen.js';
+import { stations, stationById } from '../data/stations.js';
+
+// How near a stop counts, in path progress, unless the station sets its own reach.
+const PANEL_REACH = 0.1; // an open panel fades out past this
+const HOTSPOT_REACH = 0.09; // a stop's button shows within this
+const TRAIL_REACH = 0.085; // the trail marks the nearest stop within this
+const HERO_FADE = [0.012, 0.06]; // the opening title fades as the walk begins
 
 export function initGallery() {
   const dialog = document.getElementById('lightbox');
@@ -77,6 +84,7 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
       const station = stationById[anchor.id];
       const button = createLabelButton(station.button ?? station.landmark + ' · ' + station.label);
       button.className = 'hot';
+      button.classList.toggle('lower-view', Boolean(station.showInLowerView));
       button.dataset.go = station.id;
       button.setAttribute('aria-controls', station.id);
       button.hidden = true;
@@ -94,7 +102,7 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
   let ready = false;
   let dotCenters = trailButtons.map(() => 0);
   new ResizeObserver(measureTrail).observe(trail);
-  const projected = anchors[0]?.pos.clone();
+  const projected = {};
   const invalidateHotspotBounds = () => {
     hotspotBounds = null;
   };
@@ -117,7 +125,7 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
   });
 
   function update(progress, openId, camera, submerged) {
-    const nextHeroOpacity = 1 - ss(0.012, 0.06, progress);
+    const nextHeroOpacity = 1 - ss(HERO_FADE[0], HERO_FADE[1], progress);
     if (nextHeroOpacity !== heroOpacity) {
       heroOpacity = nextHeroOpacity;
       hero.style.opacity = heroOpacity;
@@ -126,8 +134,8 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
     if (!openId) keyboardDestination = null;
     for (const panel of panels) {
       const distance = Math.abs(progress - panel.station.t);
-      const reach = panel.station.reach ?? 0.1;
-      const medium = panel.station.id === 'immersed' ? submerged : 1 - submerged;
+      const reach = panel.station.reach ?? PANEL_REACH;
+      const medium = panel.station.underwater ? submerged : 1 - submerged;
       const opacity = openId === panel.station.id ? (1 - ss(reach * 0.6, reach, distance)) * medium : 0;
       if (opacity !== panel.opacity) {
         panel.opacity = opacity;
@@ -153,7 +161,7 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
     updateHotspot(progress, openId, camera);
 
     let nearest,
-      nearestDistance = 0.085;
+      nearestDistance = TRAIL_REACH;
     for (const { station, button } of trailButtons) {
       const distance = Math.abs(progress - station.t);
       if (distance < nearestDistance) {
@@ -200,7 +208,7 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
       for (const hotspot of hotspots) {
         const { anchor, station } = hotspot;
         const distance = Math.abs(progress - station.t);
-        const reach = station.reach ?? 0.09;
+        const reach = station.reach ?? HOTSPOT_REACH;
         const proximity = 1 - ss(reach * 0.55, reach, distance);
         if (distance < nearestDistance && proximity * (anchor.visibility ?? 1) > 0.4) {
           nearest = hotspot;
@@ -230,9 +238,9 @@ export function createExhibitUI(anchors, navigate, closeExhibit) {
       hotspotSize = null;
     }
     hotspotSize ??= { width: button.offsetWidth, height: button.offsetHeight };
-    projected.copy(anchor.pos).project(camera);
-    let x = ((projected.x + 1) * innerWidth) / 2 - hotspotBounds.left;
-    let y = ((1 - projected.y) * innerHeight) / 2 - hotspotBounds.top;
+    toScreen(anchor.pos, camera, projected);
+    let x = projected.x - hotspotBounds.left;
+    let y = projected.y - hotspotBounds.top;
     const halfWidth = hotspotSize.width / 2;
     const halfHeight = hotspotSize.height / 2;
     const centerX = hotspotBounds.width / 2;

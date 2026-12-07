@@ -1,17 +1,20 @@
-import { clamp } from './math.js';
-import { stationById } from './stations.js';
+import { clamp } from '../lib/math.js';
+import { toScreen } from '../lib/screen.js';
+import { stationById } from '../data/stations.js';
 import { createReel } from './reel.js';
-import { projects } from './projects.js';
+import { projects } from '../data/projects.js';
 
 // Project detail: a full-screen page that opens over the valley like a portal.
 // Hero video with the project name → picture marquee → overview → role → architecture → troubleshooting.
 const DETAIL_IDS = Object.keys(projects);
 const OPEN_MS = 820;
-const TITLE_FONT = '100px "Alfa Slab One"';
+const OPEN_EASING = 'cubic-bezier(.7,0,.2,1)'; // src/loader.js opens the first view on the same curve
+const TITLE_BASE = 100; // px; the name is laid out at this size, then scaled to fit
+const TITLE_FONT = TITLE_BASE + 'px "Alfa Slab One"';
 const TITLE_MAX_HEIGHT = 0.34; // share of the hero's height one line of the name may take
 const STACK_BELOW = 640; // narrower than this, a name of several words takes a line per word
-const STACK_TOP = 84; // where the first troubleshooting card sticks; matches .d-stack.sticky in detail.css
-const STACK_STEP = 26;
+const STACK_TOP = 84; // px, where the first troubleshooting card sticks (set on .d-stack for detail.css)
+const STACK_STEP = 26; // px, how much lower each next card sticks
 
 function element(tag, className, text) {
   const node = document.createElement(tag);
@@ -227,7 +230,7 @@ function buildMetric({ from, value, label }) {
 }
 
 function buildOverview(data, page) {
-  const section = element('section', 'd-section d-overview');
+  const section = element('section', 'd-section');
   const inner = element('div', 'd-inner');
   const facts = element('ul', 'd-facts');
   for (const fact of data.facts) facts.append(element('li', '', fact));
@@ -368,7 +371,7 @@ function buildCase(item, index) {
     left.append(extra);
   }
 
-  const right = element('div', 'd-card-main');
+  const right = element('div');
   const rows = element('dl');
   for (const [term, text] of item.rows) {
     rows.append(element('dt', '', term), element('dd', term === '결과' ? 'result' : '', text));
@@ -393,7 +396,7 @@ function buildFeedback(feedback, index) {
   top.append(element('span', 'd-card-number', twoDigits(index + 1)), title);
 
   const body = element('div', 'd-card-body');
-  const left = element('div', 'd-card-main');
+  const left = element('div');
   left.append(list('d-changes', feedback.items));
   const right = element('div', 'd-card-side');
   if (feedback.metrics) {
@@ -419,6 +422,8 @@ function buildCases(data, page) {
   const section = element('section', 'd-section d-cases');
   const inner = element('div', 'd-inner');
   const stack = element('div', 'd-stack');
+  stack.style.setProperty('--stack-top', STACK_TOP + 'px');
+  stack.style.setProperty('--stack-step', STACK_STEP + 'px');
   const cards = data.cases.items.map(buildCase);
   cards.push(buildFeedback(data.feedback, cards.length));
   cards.forEach((card, index) => {
@@ -488,7 +493,7 @@ function buildClosing(data, id) {
 function buildDetail(panel, id, scroller, reduceMotion) {
   const data = projects[id];
   const { field, name } = projectName(id);
-  const view = element('div', 'detail-view');
+  const view = element('div');
 
   /* shared scroll plumbing: one pass per frame for everything that follows the scroll */
   const scrollers = [];
@@ -572,11 +577,11 @@ function buildDetail(panel, id, scroller, reduceMotion) {
   // The name is sized to run the full width of the hero, as tall as the hero allows.
   function fitTitle() {
     title.classList.toggle('stacked', hero.clientWidth < STACK_BELOW);
-    title.style.fontSize = '100px';
+    title.style.fontSize = TITLE_BASE + 'px';
     const available = title.clientWidth;
     const width = titleText.offsetWidth;
     if (!available || !width) return;
-    const size = Math.min((100 * available) / width, hero.clientHeight * TITLE_MAX_HEIGHT);
+    const size = Math.min((TITLE_BASE * available) / width, hero.clientHeight * TITLE_MAX_HEIGHT);
     title.style.fontSize = size.toFixed(1) + 'px';
   }
   document.fonts?.load(TITLE_FONT).then(fitTitle, () => {});
@@ -664,7 +669,7 @@ export function createProjectDetail({ navigate, anchors, camera }) {
   let covering = false;
   let current, portalOpener, animation;
   const origin = { x: innerWidth / 2, y: innerHeight / 2 };
-  const projected = anchors[0].pos.clone();
+  const projected = {};
 
   function fill(id) {
     current?.stop();
@@ -679,10 +684,8 @@ export function createProjectDetail({ navigate, anchors, camera }) {
   // The portal grows out of the exhibit itself when it is on screen, otherwise out of the button.
   function findOrigin(id, opener) {
     const anchor = anchors.find((item) => item.id === id);
-    projected.copy(anchor.pos).project(camera);
-    const x = ((projected.x + 1) * innerWidth) / 2;
-    const y = ((1 - projected.y) * innerHeight) / 2;
-    if (projected.z < 1 && x > 0 && x < innerWidth && y > 0 && y < innerHeight) {
+    const { x, y, z } = anchor ? toScreen(anchor.pos, camera, projected) : { z: Infinity };
+    if (z < 1 && x > 0 && x < innerWidth && y > 0 && y < innerHeight) {
       origin.x = x;
       origin.y = y;
     } else if (opener) {
@@ -702,7 +705,7 @@ export function createProjectDetail({ navigate, anchors, camera }) {
     const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 8;
     const closed = 'circle(0px at ' + x + 'px ' + y + 'px)';
     const opened = 'circle(' + radius + 'px at ' + x + 'px ' + y + 'px)';
-    const timing = { duration: OPEN_MS, easing: 'cubic-bezier(.7,0,.2,1)', fill: 'both' };
+    const timing = { duration: OPEN_MS, easing: OPEN_EASING, fill: 'both' };
     const size = radius * 2 + 'px';
     rim.hidden = false;
     rim.style.left = x + 'px';

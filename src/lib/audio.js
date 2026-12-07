@@ -1,3 +1,7 @@
+// A soft ambient pad with now-and-then bells, synthesised on the fly. Muffled (low-passed) under water.
+const CLEAR_HZ = 9000, // low-pass cutoff in open air
+  MUFFLED_HZ = 380; // and at the bottom of the dive
+
 export function createAmbientSound(AudioContext) {
   let enabled = false;
   let muffleAmount = 0;
@@ -22,7 +26,7 @@ export function createAmbientSound(AudioContext) {
     master.gain.value = 0;
     filter = ctx.createBiquadFilter();
     filter.type = 'lowpass';
-    filter.frequency.value = 9000;
+    filter.frequency.value = CLEAR_HZ;
     filter.connect(master);
     master.connect(ctx.destination);
     const n = ctx.sampleRate * 3,
@@ -75,7 +79,9 @@ export function createAmbientSound(AudioContext) {
     o.stop(t + dur + 0.1);
   }
   function tick() {
+    if (!enabled) return; // nothing new while muted
     const now = ctx.currentTime;
+    if (nextChord < now) nextChord = now + 0.5; // back from mute: pick the progression up again
     if (now > nextChord - 1) {
       const ch = chords[chordI % chords.length];
       chordI++;
@@ -109,7 +115,7 @@ export function createAmbientSound(AudioContext) {
       )
         return;
       muffleAmount = amount;
-      filter.frequency.setTargetAtTime(9000 * (380 / 9000) ** amount, ctx.currentTime, 0.35);
+      filter.frequency.setTargetAtTime(CLEAR_HZ * (MUFFLED_HZ / CLEAR_HZ) ** amount, ctx.currentTime, 0.35);
     },
   };
 }

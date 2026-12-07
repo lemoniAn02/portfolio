@@ -58,11 +58,3 @@ python tools/glbinfo.py models
 ```
 
 배포 뒤에도 메신저는 예전 이미지를 한동안 기억합니다. 카카오톡은 [공유 디버거](https://developers.kakao.com/tool/debugger/sharing)에서 캐시를 지웁니다.
-
-## `build_artifact.py`
-
-```powershell
-python tools/build_artifact.py
-```
-
-`dist/artifact.html` 에 스타일과 로컬 모듈을 인라인으로 묶은 임베드용 HTML 조각을 만듭니다. 실행 환경에서 Blob 모듈과 CDN 모듈을 허용해야 합니다. 사진은 `img/` 에, GLB 바이트는 `.wasm` 확장자로 바꾼 이름으로 `models/` 에 함께 올립니다.
