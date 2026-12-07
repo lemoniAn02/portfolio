@@ -6,13 +6,13 @@
 .detail-open:hover{transform:translateY(-1px)}
 
 /* portal */
-.portal{position:fixed;inset:0;z-index:4;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#0b0c18;scrollbar-width:thin;scrollbar-color:rgba(140,142,165,.55) transparent}
+.portal{position:fixed;inset:0;z-index:5;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;background:#0b0c18;scrollbar-width:thin;scrollbar-color:rgba(140,142,165,.55) transparent}
 .portal-bar{position:sticky;top:0;z-index:3;height:0}
 /* glass buttons over the page and the video */
 .portal-back,.detail-controls button{border:1px solid rgba(var(--cream-rgb),.35);background:rgba(var(--night-rgb),.62);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);transition:background .2s,color .2s}
 .portal-back:hover,.detail-controls button:hover{background:var(--cream);color:var(--ink)}
 .portal-back{position:absolute;left:max(18px,env(safe-area-inset-left,0px));top:max(16px,env(safe-area-inset-top,0px));min-height:42px;padding:0 18px;border-radius:99px;font-size:14px;white-space:nowrap}
-.portal-rim{position:fixed;z-index:5;transform:translate(-50%,-50%);border:2px solid var(--accent);border-radius:50%;box-shadow:0 0 34px 6px rgba(var(--accent-rgb),.55),inset 0 0 34px 6px rgba(var(--accent-rgb),.4);pointer-events:none}
+.portal-rim{position:fixed;z-index:6;transform:translate(-50%,-50%);border:2px solid var(--accent);border-radius:50%;box-shadow:0 0 34px 6px rgba(var(--accent-rgb),.55),inset 0 0 34px 6px rgba(var(--accent-rgb),.4);pointer-events:none}
 
 /* hero: the video edge to edge, the project name across the bottom */
 .detail-hero{position:relative;height:100vh;height:100svh;min-height:420px;overflow:hidden;background:#05060c}
@@ -54,7 +54,7 @@
 
 /* section opening: a giant word, the Korean headline under it */
 .d-head{text-align:center}
-.d-giant{font:400 min(clamp(3rem,12vw,168px),calc((100vw - 48px)/(var(--n)*.8)))/1.02 "Alfa Slab One",var(--font-display);text-transform:uppercase;white-space:nowrap;color:var(--d-ink);background:linear-gradient(180deg,var(--d-ink) 25%,rgba(22,26,54,.38));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.d-giant{font:400 clamp(3rem,12vw,168px)/1.02 "Alfa Slab One",var(--font-display);text-transform:uppercase;white-space:nowrap;color:var(--d-ink);background:linear-gradient(180deg,var(--d-ink) 25%,rgba(22,26,54,.38));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .d-headline{margin-top:clamp(10px,1.4vw,20px);font-size:clamp(20px,2.3vw,32px);font-weight:600;line-height:1.35;letter-spacing:-.02em;text-wrap:balance}
 .d-body h3{font-size:clamp(17px,1.5vw,21px);font-weight:600;letter-spacing:-.01em}
 

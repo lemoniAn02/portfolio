@@ -12,6 +12,7 @@ const OPEN_EASING = 'cubic-bezier(.7,0,.2,1)'; // src/loader.js opens the first 
 const TITLE_BASE = 100; // px; the name is laid out at this size, then scaled to fit
 const TITLE_FONT = TITLE_BASE + 'px "Alfa Slab One"';
 const TITLE_MAX_HEIGHT = 0.34; // share of the hero's height one line of the name may take
+const GIANT_FILL = 0.96; // share of the column a section's giant word may span
 const STACK_BELOW = 640; // narrower than this, a name of several words takes a line per word
 const STACK_TOP = 84; // px, where the first troubleshooting card sticks (set on .d-stack for detail.css)
 const STACK_STEP = 26; // px, how much lower each next card sticks
@@ -156,9 +157,20 @@ function createMedia(panel) {
 /* A section's opening: a giant English word, the Korean headline under it. */
 function sectionHead(word, headline, page) {
   const head = element('div', 'd-head');
-  const giant = element('p', 'd-giant', word);
+  const giant = element('p', 'd-giant');
+  const text = element('span', '', word);
+  giant.append(text);
   giant.setAttribute('aria-hidden', 'true');
-  giant.style.setProperty('--n', word.length);
+  // The word takes the size detail.css gives it, and shrinks when that would run past the column.
+  function fit() {
+    giant.style.fontSize = '';
+    const available = giant.clientWidth * GIANT_FILL;
+    const width = text.offsetWidth;
+    if (!available || !width || width <= available) return;
+    giant.style.fontSize = ((parseFloat(getComputedStyle(giant).fontSize) * available) / width).toFixed(1) + 'px';
+  }
+  page.onResize(fit);
+  document.fonts?.load(TITLE_FONT).then(fit, () => {});
   head.append(page.fade(giant), page.fade(element('h2', 'd-headline', headline), 0.12));
   return head;
 }
