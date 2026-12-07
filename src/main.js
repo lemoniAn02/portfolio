@@ -30,7 +30,16 @@ async function startJourney() {
   const container = document.querySelector('.js-canvas-container');
   const isMobile = matchMedia('(max-width: 820px), (pointer: coarse)').matches;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  loader.hidden = false;
+  // The loading scene is in the page from the first paint, so the static fallback underneath never flashes.
+  const hideLoader = (fade) => {
+    if (loader.hidden || loader.classList.contains('out')) return;
+    if (!fade || reduceMotion) {
+      loader.hidden = true;
+      return;
+    }
+    loader.classList.add('out');
+    setTimeout(() => (loader.hidden = true), 800);
+  };
 
   let valley;
   try {
@@ -39,10 +48,11 @@ async function startJourney() {
   } catch (error) {
     console.warn('3D 전시를 초기화하지 못했습니다.', error);
     container.replaceChildren();
-  } finally {
-    loader.hidden = true;
   }
-  if (!valley) return;
+  if (!valley) {
+    hideLoader(false);
+    return;
+  }
 
   const AudioContext = window.AudioContext || window.webkitAudioContext;
   const ambient = AudioContext ? createAmbientSound(AudioContext) : null;
@@ -178,13 +188,13 @@ async function startJourney() {
 
   addEventListener('resize', valley.resize);
   document.body.classList.add('explore');
-  loader.hidden = false;
   goTo(location.hash.slice(1), false);
   detail.restore();
   if (reduceMotion) progress = target;
 
   const started = performance.now();
-  let lastFrame = started;
+  let lastFrame = started,
+    revealed = false;
   function frame(now) {
     const dt = Math.max(0.001, Math.min(0.05, (now - lastFrame) / 1000));
     lastFrame = now;
@@ -215,8 +225,9 @@ async function startJourney() {
     });
     ambient?.muffle(hoveringStart ? 1 : submerged);
     ui.update(progress, openId, valley.camera, submerged);
-    if (!loader.hidden && (valley.assetsReady || now - started > ASSET_WAIT_MS)) {
-      loader.hidden = true;
+    if (!revealed && (valley.assetsReady || now - started > ASSET_WAIT_MS)) {
+      revealed = true;
+      hideLoader(true);
       ui.show();
     }
     requestAnimationFrame(frame);

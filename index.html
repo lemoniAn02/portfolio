@@ -21,6 +21,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Antonio:wght@400&family=Manrope:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./src/portfolio.css">
 <link rel="stylesheet" href="./src/detail.css">
+<noscript><style>.loader{display:none}</style></noscript>
 
 </head>
 <body>
@@ -280,11 +281,28 @@
     <div class="links"></div>
   </div>
 </dialog>
-<div class="loader" id="loader" hidden><span></span><small>세계를 만드는 중</small></div>
+<!-- 첫 화면을 덮는 로딩 장면: 3D가 준비되면 걷힙니다. 정거장 순서는 src/stations.js 와 같게 둡니다. -->
+<div class="loader" id="loader" role="status">
+  <svg viewBox="0 20 1000 250" aria-hidden="true">
+    <path pathLength="1" d="M40 210 L150 150 L255 190 L345 118 L465 170 L590 92 L705 168 L825 110 L955 70"/>
+    <g style="--d:.1s"><circle class="glow" cx="40" cy="210" r="13"/><circle cx="40" cy="210" r="4.5"/><text x="40" y="244">출발</text></g>
+    <g style="--d:.34s"><circle class="glow" cx="150" cy="150" r="13"/><circle cx="150" cy="150" r="4.5"/><text x="150" y="128">소개</text></g>
+    <g style="--d:.56s"><circle class="glow" cx="255" cy="190" r="13"/><circle cx="255" cy="190" r="4.5"/><text x="255" y="224">수상</text></g>
+    <g style="--d:.78s"><circle class="glow" cx="345" cy="118" r="13"/><circle cx="345" cy="118" r="4.5"/><text x="345" y="96">기술</text></g>
+    <g style="--d:1.03s"><circle class="glow" cx="465" cy="170" r="13"/><circle cx="465" cy="170" r="4.5"/><text x="465" y="204">ROADY</text></g>
+    <g style="--d:1.32s"><circle class="glow" cx="590" cy="92" r="13"/><circle cx="590" cy="92" r="4.5"/><text x="590" y="70">킹스퍼레이드</text></g>
+    <g style="--d:1.58s"><circle class="glow" cx="705" cy="168" r="13"/><circle cx="705" cy="168" r="4.5"/><text x="705" y="202">Immersed</text></g>
+    <g style="--d:1.84s"><circle class="glow" cx="825" cy="110" r="13"/><circle cx="825" cy="110" r="4.5"/><text x="825" y="88">노디세이</text></g>
+    <g style="--d:2.1s"><circle class="glow" cx="955" cy="70" r="13"/><circle cx="955" cy="70" r="4.5"/><text x="955" y="48">집</text></g>
+  </svg>
+  <small>오늘 밤 걸을 길</small>
+</div>
+<script nomodule>document.getElementById('loader').hidden = true;</script>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
-<script type="module" src="./src/main.js"></script>
+<!-- 스크립트를 받지 못하면 로딩 장면을 걷어 정적 페이지를 보여 줍니다 -->
+<script type="module" src="./src/main.js" onerror="document.getElementById('loader').hidden = true"></script>
 </body>
 </html>
