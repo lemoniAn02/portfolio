@@ -5,7 +5,9 @@
 // flying, hopping then taking off, or flying in and landing to hop on.
 // When main.js calls window.openLoader(), the ring closes, the bird flies into it, and the page opens out of the
 // ring in a growing circle, like a project detail opening (src/detail.js). The bird flies on through the opening
-// and lands on the opening title, where a still copy of it (.perch-bird in index.html) takes over.
+// and lands on the opening title, where a still copy of it (.perch-bird in index.html) takes over. When the
+// journey starts (main.js sends a 'journey' event), it flies off into the canyon, and it is back on the title
+// when the journey returns to the start.
 // Runs as a plain script, before the modules arrive.
 (() => {
   const loader = document.getElementById('loader');
@@ -310,7 +312,10 @@
       if (bird) {
         const arrived = bird.mode === 'home' ? flyHome(bird, now, dt) : (moveBird(bird, dt), false);
         if (arrived && bird.leg.final) {
-          if (perchPoint()) perch.classList.add('landed');
+          if (perchPoint()) {
+            perch.classList.add('landed');
+            if (away) takeOff(away); // the journey started before the bird landed
+          }
           bird = null;
         } else if (arrived) bird.waiting = true; // in the ring, waiting for it to open
         else if (bird.mode !== 'home' && bird.x > W + 30 * bird.size) {
@@ -351,4 +356,55 @@
     }
   }
   requestAnimationFrame(draw);
+
+  // off into the canyon when the journey starts: up from the title, then smaller and fainter toward the far view
+  let away = null, leaving = null;
+  addEventListener('journey', (event) => {
+    away = event.detail.away ? event.detail.to : null;
+    if (still || !perch?.classList.contains('landed')) return;
+    if (away) takeOff(away);
+    else {
+      leaving?.remove();
+      leaving = null;
+      perch.classList.remove('gone'); // fades back in on the title
+    }
+  });
+  function takeOff(to) {
+    const from = perchPoint();
+    if (!from || leaving) return;
+    perch.classList.add('gone');
+    const c = document.createElement('canvas');
+    c.className = 'loader-bird';
+    c.setAttribute('aria-hidden', 'true');
+    document.body.append(c);
+    leaving = c;
+    const g = c.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
+    c.width = Math.round(innerWidth * dpr);
+    c.height = Math.round(innerHeight * dpr);
+    const b = { x: from.x, y: from.y, size: from.size, mode: 'home', tilt: 0, phase: 0, flap: vary(8, 10), face: to.x < from.x ? -1 : 1 };
+    const rise = { x: from.x + (to.x - from.x) * 0.25, y: Math.min(from.y, to.y) - 90 * from.size };
+    const at = performance.now(), time = 1800;
+    let last = at;
+    function step(now) {
+      if (leaving !== c) return;
+      const u = Math.min(1, (now - at) / time), e = u * u * (3 - 2 * u);
+      b.x = (1 - e) ** 2 * from.x + 2 * (1 - e) * e * rise.x + e * e * to.x;
+      b.y = (1 - e) ** 2 * from.y + 2 * (1 - e) * e * rise.y + e * e * to.y;
+      b.size = from.size * (1 - 0.85 * e);
+      b.legs = u < 0.08; // pushes off with its feet, then tucks them in
+      b.tilt = -0.25 * Math.sin(Math.PI * Math.min(1, u * 2));
+      b.phase += ((now - last) / 1000) * b.flap * Math.PI * 2;
+      last = now;
+      g.setTransform(dpr, 0, 0, dpr, 0, 0);
+      g.clearRect(0, 0, innerWidth, innerHeight);
+      g.globalAlpha = 1 - Math.max(0, (u - 0.55) / 0.45);
+      drawBird(b, g);
+      if (u < 1) requestAnimationFrame(step);
+      else {
+        c.remove();
+        leaving = null;
+      }
+    }
+    requestAnimationFrame(step);
+  }
 })();

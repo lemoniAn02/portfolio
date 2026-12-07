@@ -199,6 +199,15 @@ async function startJourney() {
   detail.restore();
   if (reduceMotion) progress = target;
 
+  // The bird on the opening title (src/loader.js) flies off into the canyon when the journey starts, and is back
+  // on the title when the journey returns to the start. It flies toward the middle of the view, far ahead.
+  let journeyAway = false;
+  function vanishingPoint() {
+    const camera = valley.camera;
+    const ahead = camera.position.clone().addScaledVector(camera.getWorldDirection(camera.position.clone()), 400).project(camera);
+    return { x: ((ahead.x + 1) / 2) * innerWidth, y: ((1 - ahead.y) / 2) * innerHeight };
+  }
+
   const started = performance.now();
   let lastFrame = started,
     revealed = false;
@@ -232,6 +241,10 @@ async function startJourney() {
     });
     ambient?.muffle(hoveringStart ? 1 : submerged);
     ui.update(progress, openId, valley.camera, submerged);
+    if (journeyAway ? progress < 0.004 : progress > 0.006) {
+      journeyAway = !journeyAway;
+      dispatchEvent(new CustomEvent('journey', { detail: { away: journeyAway, to: vanishingPoint() } }));
+    }
     if (!revealed) reportProgress(0.3 + 0.7 * valley.assetsProgress);
     if (!revealed && (valley.assetsReady || now - started > ASSET_WAIT_MS)) {
       revealed = true;
