@@ -4,7 +4,7 @@
 // Low hills lie along the bottom, and a small bird crosses them, a little differently on every pass: hopping,
 // flying, hopping then taking off, or flying in and landing to hop on.
 // When main.js calls window.openLoader(), the ring closes, the bird flies into it, and the page opens out of the
-// ring in a growing circle, like a project detail opening (src/detail.js). The bird flies on through the opening
+// ring in a growing circle, like a project detail opening (src/ui/detail.js). The bird flies on through the opening
 // and lands on the opening title, where a still copy of it (.perch-bird in index.html) takes over. When the
 // journey starts (main.js sends a 'journey' event), it flies off into the canyon, and it is back on the title
 // when the journey returns to the start.
@@ -17,6 +17,20 @@
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const start = performance.now();
   const TOP = -Math.PI / 2;
+  const pixelRatio = () => Math.min(devicePixelRatio || 1, 2);
+  const smooth = (u) => u * u * (3 - 2 * u);
+  // the point at e (0 – 1) on the curve from a toward c and on to b
+  const curve = (a, c, b, e) => ({
+    x: (1 - e) ** 2 * a.x + 2 * (1 - e) * e * c.x + e * e * b.x,
+    y: (1 - e) ** 2 * a.y + 2 * (1 - e) * e * c.y + e * e * b.y,
+  });
+  // a full-window canvas the bird flies on, above the loading scene and the page
+  function birdCanvas() {
+    const c = document.createElement('canvas');
+    c.className = 'loader-bird';
+    c.setAttribute('aria-hidden', 'true');
+    return c;
+  }
 
   let seed = 7; // seeded, so the stars sit in the same places on every visit
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
@@ -24,19 +38,15 @@
 
   // the bird flies on its own canvas above the loading scene, so it can leave through the opening
   const perch = document.querySelector('.perch-bird');
-  const sky = still ? null : document.createElement('canvas');
+  const sky = still ? null : birdCanvas();
   const bctx = sky?.getContext('2d');
-  if (sky) {
-    sky.className = 'loader-bird';
-    sky.setAttribute('aria-hidden', 'true');
-    loader.after(sky);
-  }
+  if (sky) loader.after(sky);
 
   let W = 0, H = 0, ratio = 1;
   function layout() {
     W = canvas.clientWidth;
     H = canvas.clientHeight;
-    ratio = Math.min(devicePixelRatio || 1, 2);
+    ratio = pixelRatio();
     for (const c of [canvas, sky]) {
       if (!c) continue;
       c.width = Math.round(W * ratio);
@@ -138,8 +148,7 @@
     if (b.kind === 'land') {
       // glide down to the ground, then hop on
       const from = b.turnX - 180 * b.size, k = Math.min(1, Math.max(0, (b.x - from) / (b.turnX - from)));
-      const k2 = k * k * (3 - 2 * k);
-      b.y = b.alt + (floor - b.alt) * k2 + b.wave * (1 - k) * Math.sin(b.t * 1.7);
+      b.y = b.alt + (floor - b.alt) * smooth(k) + b.wave * (1 - k) * Math.sin(b.t * 1.7);
       b.tilt = 0.12 * k;
       if (k >= 1) {
         Object.assign(b, { kind: 'hop', mode: 'ground', hopFrom: b.x, hopT: 0, rest: vary(0.4, 0.9), peck: false, y: floor });
@@ -221,11 +230,10 @@
   }
   function flyHome(b, now, dt) {
     const leg = b.leg, to = typeof leg.to === 'function' ? leg.to() || leg.from : leg.to;
-    const u = Math.min(1, (now - leg.at) / leg.time), e = u * u * (3 - 2 * u);
+    const u = Math.min(1, (now - leg.at) / leg.time), e = smooth(u);
     // a gentle arc that rises over the straight line
-    const cx = (leg.from.x + to.x) / 2, cy = Math.min(leg.from.y, to.y) - 60 * b.size;
-    b.x = (1 - e) ** 2 * leg.from.x + 2 * (1 - e) * e * cx + e * e * to.x;
-    b.y = (1 - e) ** 2 * leg.from.y + 2 * (1 - e) * e * cy + e * e * to.y;
+    const peak = { x: (leg.from.x + to.x) / 2, y: Math.min(leg.from.y, to.y) - 60 * b.size };
+    Object.assign(b, curve(leg.from, peak, to, e));
     b.size = leg.from.size + ((to.size || leg.from.size) - leg.from.size) * e;
     b.face = to.x < leg.from.x ? -1 : 1;
     if (u > 0.97 && to.size) b.face = 1; // lands facing the same way as the bird on the title
@@ -237,7 +245,7 @@
     return u >= 1;
   }
 
-  // the cubic-bezier(.7,0,.2,1) the project portal uses
+  // cubic-bezier(.7,0,.2,1), the curve the project detail opens on (OPEN_EASING in src/ui/detail.js)
   function ease(u) {
     const bx = (s) => 3 * (1 - s) ** 2 * s * 0.7 + 3 * (1 - s) * s * s * 0.2 + s ** 3;
     const by = (s) => 3 * (1 - s) * s * s + s ** 3;
@@ -252,6 +260,7 @@
 
   const OPEN_MS = 1000;
   let shown = 0, finishing = 0, opening = null, rim = null;
+  let away = null, leaving = null; // where the bird flies off to once the journey starts, and its canvas
   window.openLoader = () => {
     if (!still) finishing = performance.now();
     else {
@@ -358,7 +367,6 @@
   requestAnimationFrame(draw);
 
   // off into the canyon when the journey starts: up from the title, then smaller and fainter toward the far view
-  let away = null, leaving = null;
   addEventListener('journey', (event) => {
     away = event.detail.away ? event.detail.to : null;
     if (still || !perch?.classList.contains('landed')) return;
@@ -373,12 +381,10 @@
     const from = perchPoint();
     if (!from || leaving) return;
     perch.classList.add('gone');
-    const c = document.createElement('canvas');
-    c.className = 'loader-bird';
-    c.setAttribute('aria-hidden', 'true');
+    const c = birdCanvas();
     document.body.append(c);
     leaving = c;
-    const g = c.getContext('2d'), dpr = Math.min(devicePixelRatio || 1, 2);
+    const g = c.getContext('2d'), dpr = pixelRatio();
     c.width = Math.round(innerWidth * dpr);
     c.height = Math.round(innerHeight * dpr);
     const b = { x: from.x, y: from.y, size: from.size, mode: 'home', tilt: 0, phase: 0, flap: vary(8, 10), face: to.x < from.x ? -1 : 1 };
@@ -387,9 +393,8 @@
     let last = at;
     function step(now) {
       if (leaving !== c) return;
-      const u = Math.min(1, (now - at) / time), e = u * u * (3 - 2 * u);
-      b.x = (1 - e) ** 2 * from.x + 2 * (1 - e) * e * rise.x + e * e * to.x;
-      b.y = (1 - e) ** 2 * from.y + 2 * (1 - e) * e * rise.y + e * e * to.y;
+      const u = Math.min(1, (now - at) / time), e = smooth(u);
+      Object.assign(b, curve(from, rise, to, e));
       b.size = from.size * (1 - 0.85 * e);
       b.legs = u < 0.08; // pushes off with its feet, then tucks them in
       b.tilt = -0.25 * Math.sin(Math.PI * Math.min(1, u * 2));

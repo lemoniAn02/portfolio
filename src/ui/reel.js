@@ -2,7 +2,12 @@
 const SLIDE_SECONDS = 3.4;
 const FADE_SECONDS = 0.8;
 
-export function createReel(sources, { width = 1280, height = 720 } = {}) {
+const WIDTH = 1280,
+  HEIGHT = 720;
+
+export function createReel(sources) {
+  const width = WIDTH,
+    height = HEIGHT;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -40,7 +45,6 @@ export function createReel(sources, { width = 1280, height = 720 } = {}) {
   draw();
   return {
     canvas,
-    draw,
     step(seconds) {
       elapsed += Math.max(0, seconds);
       draw();

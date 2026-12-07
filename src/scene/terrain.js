@@ -1,8 +1,10 @@
 import * as THREE from 'three';
-import { clamp, fbm, hash2, lerp, ss, vnoise } from './math.js';
+import { clamp, fbm, hash2, lerp, ss, vnoise } from '../lib/math.js';
 import { OCEAN_EXTENSION, SEA_LEVEL, landingProfile, oceanDistance, oceanProfile } from './dive.js';
+import { color as C } from './props.js';
 
-const C = (hex) => new THREE.Color(hex);
+// the ground mesh covers this rectangle: x from x0 across width, z from z0 back by depth
+export const TERRAIN_BOUNDS = { x0: -210, z0: 100, width: 420, depth: 900 + OCEAN_EXTENSION };
 const mixC = (a, b, t, out) => out.copy(a).lerp(b, t);
 
 const valleyPath = new THREE.CatmullRomCurve3(
@@ -71,6 +73,14 @@ export function biome(p) {
     c3 = ss(0.72, 0.78, p);
   return { r: 1 - c1, c: c1 - c2, s: c2 - c3, n: c3 };
 }
+export const BIOMES = ['r', 'c', 's', 'n']; // river, cave, sand (desert), snow
+// adds colour c, weighted by w, onto out
+export function addWeighted(out, c, w) {
+  out.r += c.r * w;
+  out.g += c.g * w;
+  out.b += c.b * w;
+  return out;
+}
 
 function terrainH(x, z, np) {
   const p = np.t,
@@ -133,30 +143,22 @@ function terrainColor(x, z, h, np, out) {
   if (w.r > 0) {
     mixC(TC.grassA, TC.grassB, n, _c1);
     if (rel < -0.6) mixC(TC.bank, TC.bed, ss(-1.2, -2.6, rel), _c1);
-    out.r += _c1.r * w.r;
-    out.g += _c1.g * w.r;
-    out.b += _c1.b * w.r;
+    addWeighted(out, _c1, w.r);
   }
   if (w.c > 0) {
     mixC(TC.rockA, TC.rockB, n, _c1);
     _c1.lerp(TC.rockHi, ss(14, 40, rel) * 0.6);
-    out.r += _c1.r * w.c;
-    out.g += _c1.g * w.c;
-    out.b += _c1.b * w.c;
+    addWeighted(out, _c1, w.c);
   }
   if (w.s > 0) {
     mixC(TC.sandA, TC.sandB, n, _c1);
     _c1.lerp(TC.trail, (1 - ss(1.5, 4, d)) * 0.6);
-    out.r += _c1.r * w.s;
-    out.g += _c1.g * w.s;
-    out.b += _c1.b * w.s;
+    addWeighted(out, _c1, w.s);
   }
   if (w.n > 0) {
     mixC(TC.snowA, TC.snowB, n, _c1);
     _c1.lerp(TC.snowPath, (1 - ss(1.5, 4, d)) * 0.7);
-    out.r += _c1.r * w.n;
-    out.g += _c1.g * w.n;
-    out.b += _c1.b * w.n;
+    addWeighted(out, _c1, w.n);
   }
   const ocean = ss(0.03, 0.55, oceanProfile(p));
   if (ocean > 0 && h < SEA_LEVEL + 0.4) {
@@ -170,10 +172,7 @@ function terrainColor(x, z, h, np, out) {
 
 export function createTerrain(scene, isMobile) {
   const usesFallingDiagonal = (i, j) => hash2(i * 7 + 1, j * 3 + 5) > 0.5;
-  const TX0 = -210,
-    TZ0 = 100,
-    TW = 420,
-    TD = 900 + OCEAN_EXTENSION,
+  const { x0: TX0, z0: TZ0, width: TW, depth: TD } = TERRAIN_BOUNDS,
     NX = isMobile ? 96 : 150,
     NZ = isMobile ? 285 : 425,
     DX = TW / NX,

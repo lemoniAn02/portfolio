@@ -2,9 +2,6 @@
 .vscode/
 .idea/
 
-# build output
-dist/
-
 # OS
 Thumbs.db
 .DS_Store
