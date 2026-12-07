@@ -1807,5 +1807,8 @@ export function createValley(container, { isMobile, reduceMotion }) {
     get assetsReady() {
       return models.ready;
     },
+    get assetsProgress() {
+      return models.progress;
+    },
   };
 }

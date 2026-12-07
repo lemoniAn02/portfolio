@@ -31,8 +31,12 @@ async function startJourney() {
   const isMobile = matchMedia('(max-width: 820px), (pointer: coarse)').matches;
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   // The loading scene is in the page from the first paint, so the static fallback underneath never flashes.
+  // The moon in the loading scene follows window.loaderProgress (read by the inline script in index.html).
+  const reportProgress = (value) => (window.loaderProgress = Math.max(window.loaderProgress || 0, value));
+  reportProgress(0.15);
   const hideLoader = (fade) => {
     if (loader.hidden || loader.classList.contains('out')) return;
+    reportProgress(1);
     if (!fade || reduceMotion) {
       loader.hidden = true;
       return;
@@ -44,6 +48,7 @@ async function startJourney() {
   let valley;
   try {
     const { createValley } = await import('./valley.js');
+    reportProgress(0.3);
     valley = createValley(container, { isMobile, reduceMotion });
   } catch (error) {
     console.warn('3D 전시를 초기화하지 못했습니다.', error);
@@ -225,6 +230,7 @@ async function startJourney() {
     });
     ambient?.muffle(hoveringStart ? 1 : submerged);
     ui.update(progress, openId, valley.camera, submerged);
+    if (!revealed) reportProgress(0.3 + 0.7 * valley.assetsProgress);
     if (!revealed && (valley.assetsReady || now - started > ASSET_WAIT_MS)) {
       revealed = true;
       hideLoader(true);
