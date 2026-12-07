@@ -40,6 +40,10 @@ nav a:not(.pill).active{color:var(--accent)}
 .hero{position:absolute;left:0;right:0;top:50%;transform:translateY(-46%);display:flex;flex-direction:column;align-items:center;text-align:center;pointer-events:none}
 h1{font:400 calc(158*var(--u))/.92 var(--font-display);letter-spacing:-.012em;white-space:nowrap;text-wrap:balance}
 .cap{margin-top:calc(44*var(--u));font-size:calc(19*var(--u));line-height:1.45;font-weight:400}
+/* a soft dark pool behind the opening words, so they read over bright sky and water */
+body.explore .hero::before{content:"";position:absolute;left:50%;top:50%;z-index:-1;width:min(140vw,calc(1500*var(--u)));height:calc(100% + 300*var(--u));transform:translate(-50%,-50%);
+  background:radial-gradient(closest-side,rgba(9,8,26,.5),rgba(9,8,26,.32) 50%,rgba(9,8,26,0));pointer-events:none}
+body.explore .hero h1,body.explore .hero .cap{text-shadow:0 2px 28px rgba(8,8,24,.5)}
 .cap b{font-weight:600}
 .go{display:grid;place-items:center;margin-top:calc(34*var(--u));width:calc(58*var(--u));height:calc(58*var(--u));border:1.5px solid var(--cream);border-radius:50%;transition:background .3s,color .3s}
 .go:hover{background:var(--cream);color:var(--ink)}
