@@ -21,6 +21,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Antonio:wght@400&family=Manrope:wght@400;500;600&family=Noto+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="./src/portfolio.css">
 <link rel="stylesheet" href="./src/detail.css">
+<noscript><style>.loader{display:none}</style></noscript>
 
 </head>
 <body>
@@ -38,7 +39,8 @@
   </header>
 
   <section class="hero" id="hero">
-    <h1>Made to be felt.</h1>
+    <!-- 로딩이 끝나면 로딩 장면의 새가 날아와 B 위에 앉습니다 (src/loader.js) -->
+    <h1><span class="perch">B<i class="perch-bird" aria-hidden="true"><svg viewBox="-17 -21 34 22"><g fill="currentColor"><ellipse cx="0" cy="-9" rx="9" ry="6" transform="rotate(-8.6 0 -9)"/><circle cx="8" cy="-15" r="4.5"/><path d="M12 -16.5 16.5 -14.6 12 -13.4ZM-6 -11-16 -15-15 -9Z"/></g><path d="M-1.5 -4-2 0M2 -4 2.5 0" stroke="currentColor" stroke-width="2"/></svg></i></span>etter experiences.</h1>
     <p class="cap"><b>게임 · 웹 클라이언트 개발자 양유정</b><br>게임과 웹에서, 손에 닿는 경험을 만듭니다.</p>
     <p class="hint">스크롤을 내리면 앞으로 나아갑니다 ↓ &nbsp;빛나는 표시를 누르면 전시가 열립니다.</p>
     <a class="go" href="#about" id="go" data-go="about" aria-label="여정 시작"><svg viewBox="0 0 24 24"><path d="M4 12h16M14 6l6 6-6 6"/></svg></a>
@@ -280,11 +282,18 @@
     <div class="links"></div>
   </div>
 </dialog>
-<div class="loader" id="loader" hidden><span></span><small>세계를 만드는 중</small></div>
+<!-- 첫 화면을 덮는 로딩 장면: 받은 만큼 빛나는 고리가 그려지고, 다 되면 고리가 열리며 첫 화면이 펼쳐집니다 (src/loader.js) -->
+<div class="loader" id="loader" role="status">
+  <canvas aria-hidden="true"></canvas>
+  <small>세계로 들어가는 중</small>
+</div>
+<script src="./src/loader.js"></script>
+<script nomodule>document.getElementById('loader').hidden = true;</script>
 
 <script type="importmap">
 {"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}
 </script>
-<script type="module" src="./src/main.js"></script>
+<!-- 스크립트를 받지 못하면 로딩 장면을 걷어 정적 페이지를 보여 줍니다 -->
+<script type="module" src="./src/main.js" onerror="document.getElementById('loader').hidden = true"></script>
 </body>
 </html>

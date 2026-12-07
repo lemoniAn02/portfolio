@@ -5,7 +5,8 @@ import { clone } from 'three/addons/utils/SkeletonUtils.js';
 export function createModelLoader(scene, stationPos) {
   const gltf = new GLTFLoader();
   const modelCache = new Map();
-  let pendingModels = 0;
+  let pendingModels = 0,
+    startedModels = 0;
 
   async function loadModel(url, onReady, { hide, flat = true } = {}) {
     if (!modelCache.has(url)) {
@@ -18,6 +19,7 @@ export function createModelLoader(scene, stationPos) {
       );
     }
     pendingModels++;
+    startedModels++;
     try {
       const model = await modelCache.get(url);
       if (!model) return;
@@ -104,6 +106,10 @@ export function createModelLoader(scene, stationPos) {
     scatterModel,
     get ready() {
       return pendingModels === 0;
+    },
+    /** Share of the placed models that have finished loading, 0 – 1. */
+    get progress() {
+      return startedModels ? 1 - pendingModels / startedModels : 1;
     },
   };
 }
