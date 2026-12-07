@@ -173,7 +173,7 @@ body.explore .hero h1,body.explore .hero .cap{text-shadow:0 2px 28px rgba(8,8,24
 .loader canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
 .loader small{position:absolute;left:0;right:0;bottom:max(36px,9vh);text-align:center;font-size:max(11.5px,calc(12*var(--u)));letter-spacing:.12em;color:var(--cream-dim);text-shadow:0 1px 12px rgba(8,8,24,.6);animation:fade 1s ease-out 1.2s backwards;transition:opacity .3s}
 .loader.opening small{opacity:0}
-.loader-bird{position:fixed;inset:0;z-index:6;width:100%;height:100%;pointer-events:none}
+.loader-bird{position:fixed;inset:0;z-index:4;width:100%;height:100%;pointer-events:none}
 /* the loading scene's bird, landed on the B of the opening title; feet on the top of the letter */
 .perch{position:relative}
 .perch-bird{--w:max(.28em,24px);position:absolute;left:calc(.19em - var(--w) / 2);top:calc(.31em - var(--w) * 21 / 34);width:var(--w);height:calc(var(--w) * 22 / 34);visibility:hidden;color:rgba(226,229,255,.92);filter:drop-shadow(0 0 6px rgba(var(--accent-rgb),.55));transform-origin:50% 95.5%}
