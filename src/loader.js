@@ -1,7 +1,7 @@
 // Loading scene, shown from the first paint until the 3D valley is ready: a glowing portal ring drawn
 // counter-clockwise from twelve o'clock as the valley loads. It follows window.loaderProgress (0 – 1, reported
 // by main.js) and keeps creeping forward while there is no number yet, so it never looks stuck.
-// A small bird crosses below the ring, a little differently on every pass: hopping, flying, hopping then taking
+// Low hills lie along the bottom, and a small bird crosses them, a little differently on every pass: hopping, flying, hopping then taking
 // off, or flying in and landing to hop on.
 // When main.js calls window.openLoader(), the ring closes and the page opens out of it in a growing circle,
 // like a project detail opening (src/detail.js). Runs as a plain script, before the modules arrive.
@@ -59,7 +59,10 @@
   }
 
   // the bird: a light silhouette, facing right, standing at (0, 0)
-  const ground = () => H * 0.74;
+  // the top of a low hill at x; depth 0 is the near hill the bird walks on, a negative depth sits farther back
+  const hill = (x, depth = 0) =>
+    H * (0.8 + depth) + H * 0.018 * Math.sin((x / W) * 5.6 + 0.6 + depth * 40) + H * 0.009 * Math.sin((x / W) * 14 + 1.7 + depth * 90);
+  const ground = (x) => hill(x);
   const pick = (list) => list[Math.floor(Math.random() * list.length)];
   const vary = (from, to) => from + Math.random() * (to - from);
   let bird = null, nextBird = start + vary(500, 1400), last = start;
@@ -67,31 +70,34 @@
     const kind = pick(['hop', 'fly', 'hopfly', 'land']);
     const size = Math.min(Math.max(Math.min(W, H) / 620, 1), 1.6);
     const b = {
-      kind, size, t: 0, x: -24 * size, y: ground(), tilt: 0,
+      kind, size, t: 0, x: -24 * size, y: 0, tilt: 0,
       mode: kind === 'fly' || kind === 'land' ? 'fly' : 'ground',
       hopFrom: -24 * size, hopT: 0, hopTime: vary(0.24, 0.38), hopLen: vary(12, 26) * size, hopHigh: vary(6, 16) * size,
       rest: 0, peck: false, pauseOdds: vary(0.12, 0.4),
       speed: vary(80, 160) * size, flap: vary(7, 11), phase: 0, glide: 0,
       alt: H * vary(0.12, 0.3), wave: vary(4, 16) * size, turnX: W * vary(0.28, 0.6),
     };
-    b.base = b.mode === 'fly' ? b.alt : ground();
+    b.y = ground(b.x);
+    b.base = b.mode === 'fly' ? b.alt : b.y;
     return b;
   }
+  const slope = (x) => Math.atan((ground(x + 4) - ground(x - 4)) / 8);
   function moveBird(b, dt) {
     b.t += dt;
-    const floor = ground();
+    let floor = ground(b.x);
     if (b.mode === 'ground') {
       if (b.rest > 0) {
         b.rest -= dt;
         b.y = floor;
-        b.tilt = b.peck ? 0.5 * Math.abs(Math.sin(b.t * 8)) : 0;
+        b.tilt = slope(b.x) + (b.peck ? 0.5 * Math.abs(Math.sin(b.t * 8)) : 0);
         return;
       }
       b.hopT += dt;
       const u = Math.min(1, b.hopT / b.hopTime);
       b.x = b.hopFrom + b.hopLen * u;
+      floor = ground(b.x);
       b.y = floor - 4 * b.hopHigh * u * (1 - u);
-      b.tilt = -0.14 * Math.sin(Math.PI * u);
+      b.tilt = slope(b.x) - 0.14 * Math.sin(Math.PI * u);
       if (u < 1) return;
       b.hopT = 0;
       b.hopFrom = b.x;
@@ -111,6 +117,7 @@
       if (Math.random() < dt * 0.5) b.glide = vary(0.3, 0.7);
     }
     b.x += b.speed * dt;
+    floor = ground(b.x);
     if (b.kind === 'land') {
       // glide down to the ground, then hop on
       const from = b.turnX - 180 * b.size, k = Math.min(1, Math.max(0, (b.x - from) / (b.turnX - from)));
@@ -164,14 +171,22 @@
     }
     ctx.restore();
   }
-  function drawGround() {
-    const y = ground();
-    const line = ctx.createLinearGradient(0, 0, W, 0);
-    line.addColorStop(0, 'rgba(191,200,255,0)');
-    line.addColorStop(0.5, 'rgba(191,200,255,.2)');
-    line.addColorStop(1, 'rgba(191,200,255,0)');
-    ctx.fillStyle = line;
-    ctx.fillRect(0, y + 0.5, W, 1);
+  function drawHills() {
+    for (const [depth, fill] of [[-0.04, '#161a47'], [0, '#0c0e2c']]) {
+      ctx.beginPath();
+      ctx.moveTo(0, H);
+      for (let x = 0; x <= W + 8; x += 8) ctx.lineTo(x, hill(x, depth));
+      ctx.lineTo(W, H);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    // moonlight along the near ridge
+    ctx.beginPath();
+    for (let x = 0; x <= W + 8; x += 8) ctx.lineTo(x, ground(x));
+    ctx.strokeStyle = 'rgba(191,200,255,.16)';
+    ctx.lineWidth = 1;
+    ctx.stroke();
   }
 
   // the cubic-bezier(.7,0,.2,1) the project portal uses
@@ -237,9 +252,9 @@
       ctx.fillStyle = `rgba(240,236,255,${a.toFixed(3)})`;
       ctx.fillRect(s.x * W, s.y * H, s.r, s.r);
     }
+    drawHills();
     drawRing(ring(), shown, t);
 
-    drawGround();
     if (!still) {
       const dt = Math.min(0.05, (now - last) / 1000);
       if (!bird && now > nextBird) bird = launch();
