@@ -54,7 +54,7 @@
 
 /* section opening: a giant word, the Korean headline under it */
 .d-head{text-align:center}
-.d-giant{font:400 min(clamp(3rem,12vw,168px),calc((100vw - 48px)/(var(--n)*.8)))/1.02 "Alfa Slab One",var(--font-display);text-transform:uppercase;white-space:nowrap;color:var(--d-ink);background:linear-gradient(180deg,var(--d-ink) 25%,rgba(22,26,54,.38));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.d-giant{font:400 clamp(3rem,12vw,168px)/1.02 "Alfa Slab One",var(--font-display);text-transform:uppercase;white-space:nowrap;color:var(--d-ink);background:linear-gradient(180deg,var(--d-ink) 25%,rgba(22,26,54,.38));-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
 .d-headline{margin-top:clamp(10px,1.4vw,20px);font-size:clamp(20px,2.3vw,32px);font-weight:600;line-height:1.35;letter-spacing:-.02em;text-wrap:balance}
 .d-body h3{font-size:clamp(17px,1.5vw,21px);font-weight:600;letter-spacing:-.01em}
 
